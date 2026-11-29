@@ -12,7 +12,8 @@ with a shared base and two example sketches:
 
 Why the weather firmware moves to AWC:
 
-- **Any METAR station**, not just larsi.org's 304 US stations.
+- **Every US station that reports METARs**, not just larsi.org's 304 (New York alone had 35
+  reporting in one hour on 2026-11-29). US only for now, see section 4.
 - **Fresher.** AWC receives a METAR a median 4 minutes after its observation time. Going through
   larsi.org adds the harvester's hourly run on top of that.
 - **No storage decisions.** A display shows the latest values and a 72-hour graph, keeps
@@ -153,35 +154,61 @@ METAR KROC 110554Z 24005KT 10SM FEW070 04/03 A2996 RMK AO2 SLP149 T00390028 1012
 -> 0: 3.9, 1: 2.8, 2: 93, 3: 1014.9, 4: 240, 5: 2.6, 6: 2
 ```
 
-### Stations outside the US
+### US stations only
 
-They look different (EDDF, RJTT on 2026-11-29):
+US METARs carry what the 7 channels need (SLP, wind in knots, the T group at the larger
+stations), and their values can be checked against larsi.org's 304 stations (step 3).
+
+Stations outside the US are left for later. They look different (EDDF, RJTT on 2026-11-29):
 
 ```
 METAR EDDF 291750Z AUTO 10004KT CAVOK 02/M02 Q1026 TEMPO 4500 -RASN
 METAR RJTT 291800Z 30006KT 9999 FEW045 07/M04 Q1025 NOSIG
 ```
 
-- Every 30 minutes, at :20 and :50 or :00 and :30.
-- No `RMK` section, so no T group (whole degrees only, a stepped graph) and no `SLP`.
-- Pressure is QNH (`Q1026`, hPa) instead of the US altimeter setting (`A2989`, inches of mercury).
-- `CAVOK` and `NSC` already parse as clear (0).
+They report every 30 minutes, have no `RMK` section (no T group, no SLP) and give pressure as
+QNH (`Q1026`). Supporting them means deciding what channel 3 shows without SLP.
 
-The parser as ported leaves channel 3 empty for these stations. See open question 1.
+**Small US airports have no tenths either.** Of New York's 35 reporting stations in one hour,
+23 (the larger ASOS airports: KROC, KBUF, KALB, ...) sent the T group and SLP. The other 12 (small
+automated airports: KSDC, KOLE, KVGC, ...) sent whole degrees only and no SLP, several of them
+every 20 minutes:
 
-### Config page
+```
+METAR KSDC 291855Z AUTO 17005KT 10SM OVC110 11/03 A2990 RMK AO2
+```
 
-- An ICAO id text field instead of the station dropdown: there are thousands of METAR stations,
-  too many for a list.
-- On save, check the id with
-  `GET /api/data/stationinfo?ids=KROC&format=json`. An empty answer means an unknown id, so the
-  form is shown again with an error. The answer's `site` ("Rochester Intl Arpt") and `country`
-  are stored as the label shown in the header.
-- Store the id uppercase. A board configured on larsi.org's weather section has a lowercase
-  prefix (`kroc`); WeatherStation uppercases it on load, so that board keeps its station after
-  the reflash.
+They stay in the station list, marked (below). On the screen their temperature graph is stepped
+and the pressure channel has no value.
+
+### Config page: state grid and station list
+
+The board fetches everything; AWC sends no CORS headers, so the browser cannot call AWC itself.
+
+1. **State grid.** An 11 x 8 grid of state buttons, the 50 states and DC, at the positions of
+   larsi.org's `data/us-cartogram-grid.csv` (the grid `graphics/earth-and-sky/states-visited/grid.php`
+   draws). Compiled into the firmware as a table of 51 entries (state code, row, column), drawn as
+   a plain HTML/CSS grid, no D3.
+2. **Station list.** Clicking a state makes the board fetch
+   `GET /api/data/metar?ids=@NY&format=raw&hours=2`: every station in the state that reported in
+   the last 2 hours (35 stations, about 4 KB, for New York in 1 hour). A station that has stopped
+   reporting (like KPBI since 2026-07) never shows up. Then
+   `GET /api/data/stationinfo?ids=KROC,KBUF,...&format=json` for the names (`site`): `stationinfo`
+   does not take `@NY` (it answers HTTP 204). Shown as a dropdown sorted by name, like
+   SensorsStation's station list.
+3. **The whole-degrees mark.** A station none of whose fetched METARs has a T group is listed as
+   "Williamson-Sodus Arpt (whole degrees)". The board already has the METARs, so this costs no
+   request.
+
+Stored on save: the ICAO id (uppercase), the state, and the name, shown in the screen's header.
+A board configured on larsi.org's weather section has a lowercase prefix (`kroc`); WeatherStation
+uppercases it on load, so that board keeps its station after the reflash. The config page then
+opens on that station's state.
+
 - The Graph 1-3 dropdowns list the fixed channels 0-6.
-- No Server Root.
+- No Server Root, no free-text id field.
+- No touch screen: the selector lives only on the config page. A touch grid on the CYD itself would
+  need a touch driver in a firmware already near its flash limit.
 
 ## 5. Steps
 
@@ -205,10 +232,8 @@ be pointed at any server that serves the same endpoints.
 
 ## Open questions
 
-1. **Pressure without SLP.** Leave channel 3 empty for stations that report no SLP (as the
-   larsi.org series does), or add a channel 7 "Altimeter (QNH)" in hPa from `Q1026` or `A2989`
-   (inches of mercury times 33.8639)? A separate channel keeps channel 3's meaning the same
-   everywhere.
-2. **Flash size.** WeatherStation needs ArduinoJson only to read `stationinfo`'s `site` and
-   `country`. If the build is too big, a plain string search for those two fields can replace it.
-3. **Which boards get which firmware.**
+1. **Flash size.** WeatherStation needs ArduinoJson only to read `stationinfo`'s `site`. If the
+   build is too big, a plain string search for that field can replace it.
+2. **Which boards get which firmware.**
+3. **Later: stations outside the US**, once channel 3 without SLP is decided (empty, or a
+   separate altimeter/QNH channel).
