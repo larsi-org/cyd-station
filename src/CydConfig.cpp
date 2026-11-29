@@ -8,46 +8,55 @@
 #include <Preferences.h>
 #include <WiFi.h>
 
+#include "CydSource.h"
+
 namespace {
+
 const char *kNamespace = "cydstation";
+
+String graphKey(const CydSource &source, uint8_t i) {
+  return String(source.id()[0]) + "Graph" + String(i);
 }
 
-bool loadCydConfig(CydConfig &config) {
+}  // namespace
+
+bool loadCydConfig(CydConfig &config, CydSource &source) {
   Preferences prefs;
   prefs.begin(kNamespace, true);
   for (uint8_t i = 0; i < CydConfig::kMaxNetworks; i++) {
     config.ssids[i] = prefs.getString(("ssid" + String(i)).c_str(), "");
     config.passwords[i] = prefs.getString(("password" + String(i)).c_str(), "");
   }
-  config.stationPrefix = prefs.getString("stationPrefix", "");
-  config.serverRoot = prefs.getString("serverRoot", "");
-  config.section = prefs.getString("section", "");
   config.inverseDisplay = prefs.getBool("inverseDisplay", false);
   config.fahrenheit = prefs.getBool("fahrenheit", false);
   config.displayMode = prefs.getString("displayMode", "text");
-  for (uint8_t i = 0; i < 3; i++) {
-    config.graphChannels[i] = prefs.getInt(("graphCh" + String(i)).c_str(), i);
+
+  // The one-sketch firmware's graph channels count only for the source of its section.
+  bool legacy = prefs.getString("section", "") == source.id();
+  for (uint8_t i = 0; i < CydData::kGraphs; i++) {
+    int fallback = legacy ? prefs.getInt(("graphCh" + String(i)).c_str(), i) : i;
+    config.graphChannels[i] = prefs.getInt(graphKey(source, i).c_str(), fallback);
   }
+
+  source.loadSettings(prefs);
   prefs.end();
   return config.hasWifi();
 }
 
-void saveCydConfig(const CydConfig &config) {
+void saveCydConfig(const CydConfig &config, const CydSource &source) {
   Preferences prefs;
   prefs.begin(kNamespace, false);
   for (uint8_t i = 0; i < CydConfig::kMaxNetworks; i++) {
     prefs.putString(("ssid" + String(i)).c_str(), config.ssids[i]);
     prefs.putString(("password" + String(i)).c_str(), config.passwords[i]);
   }
-  prefs.putString("stationPrefix", config.stationPrefix);
-  prefs.putString("serverRoot", config.serverRoot);
-  prefs.putString("section", config.section);
   prefs.putBool("inverseDisplay", config.inverseDisplay);
   prefs.putBool("fahrenheit", config.fahrenheit);
   prefs.putString("displayMode", config.displayMode);
-  for (uint8_t i = 0; i < 3; i++) {
-    prefs.putInt(("graphCh" + String(i)).c_str(), config.graphChannels[i]);
+  for (uint8_t i = 0; i < CydData::kGraphs; i++) {
+    prefs.putInt(graphKey(source, i).c_str(), config.graphChannels[i]);
   }
+  source.saveSettings(prefs);
   prefs.end();
 }
 
@@ -56,23 +65,6 @@ void clearCydConfig() {
   prefs.begin(kNamespace, false);
   prefs.clear();
   prefs.end();
-}
-
-bool parseServerUrl(const String &url, String &host, String &basePath) {
-  String rest = url;
-  rest.trim();
-  int schemeEnd = rest.indexOf("://");
-  if (schemeEnd >= 0) rest = rest.substring(schemeEnd + 3);
-
-  int pathStart = rest.indexOf('/');
-  String h = pathStart >= 0 ? rest.substring(0, pathStart) : rest;
-  String p = pathStart >= 0 ? rest.substring(pathStart) : "/";
-  if (h.length() == 0) return false;
-  if (!p.endsWith("/")) p += "/";
-
-  host = h;
-  basePath = p;
-  return true;
 }
 
 String macSuffix() {
