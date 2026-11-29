@@ -220,27 +220,7 @@ String CydSensorsSource::stationFormHtml(WebServer &server) {
   String html;
   html += "<label>Server Root</label><input type=\"url\" name=\"sensorsUrl\" maxlength=\"96\" "
           "required value=\"" + cydHtmlEscape(url) + "\">";
-  html += "<label>Station</label>";
-  html += "<input type=\"text\" id=\"stationFilter\" placeholder=\"Search stations...\" "
-          "autocomplete=\"off\" oninput=\"filterStations()\">";
-  html += "<select id=\"stationSelect\" name=\"sensorsPrefix\">" + options + "</select>";
-  // A filter over the fetched list, no extra request. Options are moved (not cloned) between
-  // allOptions and the <select>, so each keeps its value and selected state.
-  html += "<script>";
-  html += "var allOptions=null;";
-  html += "function filterStations(){";
-  html += "var sel=document.getElementById('stationSelect');";
-  html += "if(!allOptions)allOptions=Array.prototype.slice.call(sel.options);";
-  html += "var q=document.getElementById('stationFilter').value.toLowerCase();";
-  html += "var current=sel.value;";
-  html += "while(sel.options.length)sel.remove(0);";
-  html += "var matched=allOptions.filter(function(o){return o.text.toLowerCase().indexOf(q)!==-1;});";
-  html += "if(matched.length===0){var opt=document.createElement('option');"
-          "opt.value='';opt.text='No matching stations';sel.add(opt);}"
-          "else{matched.forEach(function(o){sel.add(o);});}";
-  html += "for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===current){sel.selectedIndex=i;break;}}";
-  html += "}";
-  html += "</script>";
+  html += "<label>Station</label>" + cydStationSelect("sensorsPrefix", options);
   return html;
 }
 

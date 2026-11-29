@@ -24,5 +24,10 @@ void startCydConfigServer(CydSource &source);
 void handleCydConfigServer();
 bool configServerSaved();
 
+// A searchable station dropdown for a source's form fields: a search box and a <select> named
+// name holding optionsHtml (the <option> elements), with a script that filters the options as
+// the user types. No extra request: the list is already in the page.
+String cydStationSelect(const String &name, const String &optionsHtml);
+
 // &, <, >, and " as HTML entities, for text and attribute values on the config page.
 String cydHtmlEscape(const String &in);
