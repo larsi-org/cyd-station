@@ -1,7 +1,7 @@
 // metar_test.cpp
 // MIT License
 // https://opensource.org/licenses/MIT
-// Copyright (c) 2026, Lars Schumann
+// Copyright (c) 2026, Lars Schumann, larsi.org@gmail.com
 //
 // Desktop test of src/Metar.cpp against the vectors of weather-tools' MetarTest.kt (the parser
 // this one ports). Build and run from the repo root:
