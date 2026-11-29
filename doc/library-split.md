@@ -126,8 +126,8 @@ config page minus the section, settings survive the reflash.
    after the routine one that has no T group, so it carries only whole degrees. Example, KBLV
    2025-01-05: 13:55 `... T10361049` (-3.6 C) then 13:57 without it (-4 C).
 
-Everything else is drawn: the :15 and :35 METARs of 20-minute stations (KLAM, KPNA, ...), and the
-half-hourly METARs of most stations outside the US. "Latest values" means the newest report left
+Everything else is drawn, including the :15 and :35 METARs of 20-minute stations (KLAM, KPNA,
+and many small airports). "Latest values" means the newest report left
 after these two filters. weather-tools' `doc/awc-hourly-metars.md` has the measurements behind
 both rules.
 
