@@ -1,69 +1,91 @@
 # cyd-station
 
-An Arduino sketch turning a [Cheap Yellow Display](https://github.com/witnessmenow/ESP32-Cheap-Yellow-Display)
-(`ESP32-2432S028R`) into a dedicated status display for [larsi.org](https://larsi.org)'s own
-APIs -- no third-party weather service, no cloud dashboard, just the CYD's screen polling the
-same site that already tracks this data. Background and hardware notes are on the site itself,
-at [larsi.org/make/cyd/](https://larsi.org/make/cyd/).
+An Arduino library that turns a [Cheap Yellow Display](https://github.com/witnessmenow/ESP32-Cheap-Yellow-Display)
+(`ESP32-2432S028R`) into a status display for one station: its latest values and history graphs.
+Background and hardware notes are at [larsi.org/make/cyd/](https://larsi.org/make/cyd/).
 
-## Sketch
+The library holds everything a station shares: the screen, the Wi-Fi setup portal, the config
+page and the refresh loop. Where the data comes from is a *source*, and each example sketch is
+one firmware with one source.
 
-**cyd-station.ino** -- polls one of [larsi.org/weather/](https://larsi.org/weather/) or
-[larsi.org/sensors/](https://larsi.org/sensors/)'s API for one station's channel list and latest
-readings, and shows them on the display. A read-only API client -- no credentials required
-beyond WiFi, since both APIs serve public data. Both sections speak the same API shape (channel
-list + latest values), so which one a given device shows is just a matter of which server URL
-it's configured with, not a compile-time choice.
+## Firmwares
 
-The Display setting (Text Only, Graphs Only, or Text & Graphs -- defaults to Text Only) picks
-what auto-cycles onto the screen (10s per page): the paginated value-list pages, a single page
-with a stack of 3 mini history graphs (one full-width row per configurable channel, pulled from
-the same `api/<section>/data` history endpoint the main site's own report pages use), or both in
-sequence. Each graph auto-scales its own y-axis from the fetched window's min/max, and the
-lookback window itself is picked per section (6h for sensors' ~12/hr logging rate, 72h/3 days for
-weather's ~1/hr) so both land roughly one sample per column across the graph's 72 columns.
+- **SensorsStation** (`examples/SensorsStation`): one location of
+  [larsi.org/sensors/](https://larsi.org/sensors/), through its API at
+  `https://larsi.org/api/sensors/`. Any server with the same endpoints works (see
+  `src/CydSensorsSource.h`).
+- **WeatherStation** (`examples/WeatherStation`): one US METAR station, read straight from NOAA's
+  [Aviation Weather Center](https://aviationweather.gov/data/api/). No key is needed. It shows
+  METARs only (no SPECIs), and in an hour where a METAR carries the T group (temperature and dew
+  point in tenths), only those. The values match [larsi.org/weather/](https://larsi.org/weather/)'s
+  for the same METAR: the parser (`src/Metar.cpp`) is a port of
+  [weather-tools](https://github.com/larsi-org/weather-tools)' `Metar.kt`.
+
+Both show the same pages, cycling every 10 seconds per the Display setting (Text Only, Graphs
+Only, or Text & Graphs):
+
+- the value list: each channel's latest value and its age, 8 channels to a page;
+- the graphs page: 3 history graphs, one channel each. Each graph scales its own y axis, and the
+  window gives about one sample per column of the graph's 72: 6 hours for sensors (about 12
+  readings an hour), 72 hours for weather (one to three METARs an hour).
 
 ## Setup
 
-No secrets to configure at build time -- setup happens in two stages, both over a plain web
-form, no serial monitor needed:
+Nothing is set at build time. Setup happens in two stages, both on a web form, no serial monitor
+needed:
 
-1. **Wi-Fi.** On first boot -- or whenever none of the up to 3 saved networks connect -- the
-   device opens its own access point (`CYD-Station-Setup-xxxxxx`) with a captive portal: pick a
-   network, enter its password, save. Nothing else is asked here.
-2. **Station.** Once connected, the same config form stays reachable at the device's normal LAN
-   IP (shown on screen as `Config: <ip>`) for as long as it's running -- no need to get the
-   device back into AP mode to change anything later. Set a Server Root, the API's base address (defaults to
-   `https://larsi.org/api/`; the section is added to it) and a Section (Weather or Sensors), hit Refresh Stations to fetch that
-   section's real station list from the server, then pick one -- no free-text station entry.
-   Pick a Display mode and a channel for each of the 3 Graph dropdowns (also live-fetched, from
-   the currently-selected station) -- defaults to Text Only and channels 0-2.
+1. **Wi-Fi.** On first boot, or whenever none of the up to 3 saved networks connects, the board
+   opens its own access point (`CYD-Station-Setup-xxxxxx`) with a captive portal: pick a network,
+   enter its password, save.
+2. **Station.** Once connected, the config page is at the board's LAN address, shown at the
+   bottom of the screen (`Config: <ip>`), for as long as it runs.
+   - SensorsStation: the Server Root (`https://larsi.org/api/sensors/` by default), then a
+     location from the server's list.
+   - WeatherStation: a state on a grid of the 50 states, then one of its stations that reported
+     in the last hour. Small automated airports send whole degrees and no sea level pressure;
+     the list marks them "whole degrees".
 
-Both stages save independently and restart the device; settings persist in NVS across reboots
-and firmware updates.
+   Then the Display mode, a channel for each of the 3 graphs, Fahrenheit, and Inverse Display
+   (white background).
+
+Settings are kept in the board's flash (NVS) across reboots and firmware updates. Each firmware
+keeps its own station, so a board flashed with the other firmware and back still has it.
 
 ## Hardware
 
-`ESP32-2432S028R`, either the single-USB or 2-USB-port variant. 2.8" ILI9341 TFT (no touch used
-here), driven on the CYD's actual wiring -- SPI clock/data on GPIO 14/13/12, not the ESP32's
+`ESP32-2432S028R`, the single-USB or the 2-USB-port variant. The 2.8" ILI9341 screen (touch is not
+used) is driven on the CYD's own wiring: SPI clock and data on GPIO 14/13/12, not the ESP32's
 default VSPI pins. No external parts needed.
 
 ## Building
 
-1. Arduino IDE (or `arduino-cli`) with the `esp32` board package installed, board set to
-   **ESP32 Dev Module**.
-2. Install libraries via Library Manager: `Adafruit GFX Library`, `Adafruit ILI9341`,
-   `ArduinoJson`.
-3. Compile and flash as usual, then configure Wi-Fi/station/server through the captive portal --
-   see Setup above.
+1. Arduino IDE (or `arduino-cli`) with the `esp32` board package, board **ESP32 Dev Module**
+   (`esp32:esp32:esp32`).
+2. Put this repo in your Arduino libraries folder (`~/Arduino/libraries/cyd-station`), and install
+   `Adafruit GFX Library`, `Adafruit ILI9341` and `ArduinoJson` from the Library Manager.
+3. Open `File > Examples > CydStation > SensorsStation` or `WeatherStation`, compile and flash,
+   then set it up as above.
 
-Verifies larsi.org's TLS certificate against a small curated CA bundle (`CertBundle.h`) rather
-than skipping verification -- see that file's header comment for where it comes from.
+HTTPS certificates are checked against a small curated CA bundle (`src/CertBundle.h`), not
+skipped; larsi.org's and aviationweather.gov's both chain to one of its roots. See that file's
+header comment for where it comes from.
 
-Theme colors come from `color565.h`, the web-safe palette shared with `cyd-chess`
-([larsi.org/graphics/colors/](https://larsi.org/graphics/colors/) is the source of truth) --
-copy the latest version from there rather than hand-editing the local copy.
+Theme colors come from `src/color565.h`, the web-safe palette shared with `cyd-chess`
+([larsi.org/graphics/colors/](https://larsi.org/graphics/colors/) is the source). Copy the latest
+version from there rather than editing the local copy.
+
+The METAR parser has a desktop test with the vectors of weather-tools' `MetarTest.kt`:
+
+```
+g++ -std=c++17 -Wall -Isrc test/metar_test.cpp src/Metar.cpp -o /tmp/metar_test && /tmp/metar_test
+```
+
+## Writing a source
+
+A source implements `CydSource` (`src/CydSource.h`): its own NVS settings, its part of the config
+page, and three fetches that fill `CydData` (the channel list, the latest values, the graph
+samples). It never draws. `CydSensorsSource` and `CydWeatherSource` are the two examples.
 
 ## License
 
-MIT -- see [LICENSE](LICENSE).
+MIT - see [LICENSE](LICENSE).

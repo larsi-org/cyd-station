@@ -1,6 +1,10 @@
 # Plan: cyd-station as a library with two firmwares
 
-Status: planned, nothing built yet (2026-11-29).
+Status (2026-11-29): steps 1 and 2 built. The library and both examples compile (SensorsStation
+1,198,698 bytes, WeatherStation 1,210,430, of 1,310,720). SensorsStation is on a board for testing.
+The C++ parser passes MetarTest.kt's vectors and matched larsi.org on all 412 hours of 6 stations
+(KROC, KLAM, KBLV, KSEA, KDEN, KMIA). WeatherStation has not run on a board yet. The screen header
+shows the ICAO id; the stored name is not shown yet.
 
 Today `cyd-station.ino` is one sketch that shows either larsi.org's weather or sensors section,
 picked on the config page. The plan turns the repo into an Arduino library, like `sensor-node`,
@@ -232,8 +236,6 @@ be pointed at any server that serves the same endpoints.
 
 ## Open questions
 
-1. **Flash size.** WeatherStation needs ArduinoJson only to read `stationinfo`'s `site`. If the
-   build is too big, a plain string search for that field can replace it.
-2. **Which boards get which firmware.**
-3. **Later: stations outside the US**, once channel 3 without SLP is decided (empty, or a
+1. **Which boards get which firmware.** For now: one board, WeatherStation.
+2. **Later: stations outside the US**, once channel 3 without SLP is decided (empty, or a
    separate altimeter/QNH channel).
