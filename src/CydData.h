@@ -13,7 +13,7 @@
 // values; it never draws, and the screen never fetches.
 class CydData {
  public:
-  // Weather has 7 channels (0-6); a sensors location can have up to 256, far fewer in practice.
+  // Weather has 11 channels (0-10); a sensors location can have up to 256, far fewer in practice.
   // More than fit on one screen is fine: the value list pages (CydStation.cpp's ROWS_PER_PAGE).
   static const int kMaxChannels = 64;
   static const int kGraphs = 3;

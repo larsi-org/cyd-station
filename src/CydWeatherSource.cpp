@@ -28,7 +28,8 @@ const struct {
 } kChannels[Metar::kChannels] = {
     {0, "Temperature", "C"},  {1, "Dew Point Temperature", "C"}, {2, "Relative Humidity", "%"},
     {3, "Pressure", "hPa"},   {4, "Wind Direction", "deg"},      {5, "Wind Speed", "m/s"},
-    {6, "Clouds", "10th"},
+    {6, "Rain Fall", "mm"},   {7, "Wind Gust", "m/s"},           {8, "Clouds", "10th"},
+    {9, "Present Weather", "WMO 4677"},                          {10, "Visibility", "km"},
 };
 
 // The 50 states and DC on an 11 x 8 grid, at the positions of larsi.org's
@@ -192,6 +193,7 @@ bool CydWeatherSource::fetchReports() {
   struct Raw {
     unsigned long epoch;
     bool tGroup;
+    bool slp;
     bool correction;  // a COR report, which replaces the original of the same time
     Metar::Values values;
   };
@@ -202,10 +204,19 @@ bool CydWeatherSource::fetchReports() {
     if (Metar::reportType(metar) != "METAR") return;  // rule 1: no SPECIs
     unsigned long epoch = reportEpoch(metar, now);
     if (epoch == 0) return;
-    raw.push_back({epoch, Metar::hasTGroup(metar), line.indexOf(" COR ") > 0, Metar::parse(metar)});
+    raw.push_back({epoch, Metar::hasTGroup(metar), Metar::hasSeaLevelPressure(metar), line.indexOf(" COR ") > 0,
+                   Metar::parse(metar)});
   });
 
-  // Rule 2: in an hour that has a METAR with a T group, only those count.
+  // Rule 2: in an hour that has a METAR with SLP, only those count.
+  std::set<unsigned long> hoursWithSlp;
+  for (auto &r : raw) {
+    if (r.slp) hoursWithSlp.insert(r.epoch / 3600);
+  }
+  raw.erase(std::remove_if(raw.begin(), raw.end(),
+                           [&](const Raw &r) { return !r.slp && hoursWithSlp.count(r.epoch / 3600); }),
+            raw.end());
+  // Rule 3: in an hour that has a METAR with a T group, only those count.
   std::set<unsigned long> hoursWithT;
   for (auto &r : raw) {
     if (r.tGroup) hoursWithT.insert(r.epoch / 3600);
@@ -234,7 +245,16 @@ bool CydWeatherSource::fetchLatest(CydData &data) {
   for (int c = 0; c < Metar::kChannels; c++) {
     if (newest.values.has[c]) data.setLatest(c, newest.values.value[c], newest.epoch);
   }
+  // No gust or present weather group means none, not unknown: 0, shown as "None".
+  if (!newest.values.has[Metar::WIND_GUST]) data.setLatest(Metar::WIND_GUST, 0, newest.epoch);
+  if (!newest.values.has[Metar::PRESENT_WEATHER]) data.setLatest(Metar::PRESENT_WEATHER, 0, newest.epoch);
   return true;
+}
+
+String CydWeatherSource::formatValue(int channel, float value) const {
+  if ((channel == Metar::WIND_GUST || channel == Metar::PRESENT_WEATHER) && value <= 0) return "None";
+  if (channel == Metar::PRESENT_WEATHER) return Metar::weatherName((int)value).c_str();
+  return "";
 }
 
 bool CydWeatherSource::fetchHistory(CydData &data, unsigned long since,
@@ -325,7 +345,9 @@ String CydWeatherSource::stationFormHtml(WebServer &server) {
 
 std::vector<std::pair<int, String>> CydWeatherSource::graphChannelOptions(WebServer &) {
   std::vector<std::pair<int, String>> options;
-  for (auto &c : kChannels) options.push_back({c.id, String(c.property) + " (" + c.unit + ")"});
+  for (auto &c : kChannels) {
+    if (c.id != Metar::PRESENT_WEATHER) options.push_back({c.id, String(c.property) + " (" + c.unit + ")"});
+  }
   return options;
 }
 

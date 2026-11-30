@@ -16,10 +16,14 @@ one firmware with one source.
   `src/CydSensorsSource.h`).
 - **WeatherStation** (`examples/WeatherStation`): one US METAR station, read straight from NOAA's
   [Aviation Weather Center](https://aviationweather.gov/data/api/). No key is needed. It shows
-  METARs only (no SPECIs), and in an hour where a METAR carries the T group (temperature and dew
-  point in tenths), only those. The values match [larsi.org/weather/](https://larsi.org/weather/)'s
-  for the same METAR: the parser (`src/Metar.cpp`) is a port of
-  [weather-tools](https://github.com/larsi-org/weather-tools)' `Metar.kt`.
+  METARs only (no SPECIs, and in an hour where a METAR carries the sea level pressure, none
+  without it), and in an hour where a METAR carries the T group (temperature and dew point in
+  tenths), only those. Its 11 channels and their values match
+  [larsi.org/weather/](https://larsi.org/weather/)'s for the same METAR: temperature, dew point,
+  humidity, pressure, wind direction, speed and gust, rain, clouds, present weather (shown by name)
+  and visibility. The parser (`src/Metar.cpp`) is a port of
+  [weather-tools](https://github.com/larsi-org/weather-tools)' `Metar.kt`, whose
+  `doc/metar-values.md` has every rule.
 
 Both show the same pages, cycling every 10 seconds per the Display setting (Text Only, Graphs
 Only, or Text & Graphs):

@@ -5,6 +5,10 @@ Status (2026-11-29): steps 1 and 2 built. The library and both examples compile 
 board now runs WeatherStation (KROC, carried over from the one-sketch firmware's settings).
 The C++ parser passes MetarTest.kt's vectors and matched larsi.org on all 412 hours of 6 stations
 (KROC, KLAM, KBLV, KSEA, KDEN, KMIA). The screen header shows the ICAO id; the stored name is not shown yet.
+2026-11-30: WeatherStation has larsi.org's 11 channels (0-10: rain 6, gust 7, clouds moved from 6
+to 8, present weather 9, visibility 10) and drops specials without SLP (rule 2 below); the parser
+matches weather-tools' `Metar.kt` on 4,232 live AWC reports of 15 states, every channel (WeatherStation
+1,219,354 bytes, SensorsStation 1,198,830). Flashed on the board (KROC).
 
 Today `cyd-station.ino` is one sketch that shows either larsi.org's weather or sensors section,
 picked on the config page. The plan turns the repo into an Arduino library, like `sensor-node`,
@@ -125,15 +129,18 @@ config page minus the section, settings survive the reflash.
 
 1. **Drop SPECIs.** They are special reports on a change in the weather, not the routine
    observation. In KROC's last 72 hours, 30 of 102 reports were SPECIs.
-2. **Within one clock hour, drop METARs without a T group when the hour has one with it.** Some
+2. **Within one clock hour, drop METARs without a sea level pressure (`SLPddd`) when the hour has
+   one with it.** The routine METAR carries it, a special does not, and NOAA labels many specials
+   routine (added 2026-11-30, as in weather-tools' `Metar.hourly`).
+3. **Within one clock hour, drop METARs without a T group when the hour has one with it.** Some
    stations, mostly military fields (KBLV, KCVS, KLRF, ...), send an extra METAR a few minutes
    after the routine one that has no T group, so it carries only whole degrees. Example, KBLV
    2025-01-05: 13:55 `... T10361049` (-3.6 C) then 13:57 without it (-4 C).
 
 Everything else is drawn, including the :15 and :35 METARs of 20-minute stations (KLAM, KPNA,
 and many small airports). "Latest values" means the newest report left
-after these two filters. weather-tools' `doc/hourly-metars.md` has the measurements behind
-both rules.
+after these filters. weather-tools' `doc/hourly-metars.md` has the measurements behind
+the rules.
 
 ### Parsing
 
@@ -149,18 +156,25 @@ are a fixed table in the source:
 | 3 | Pressure | hPa |
 | 4 | Wind Direction | deg |
 | 5 | Wind Speed | m/s |
-| 6 | Clouds | 10th |
+| 6 | Rain Fall | mm |
+| 7 | Wind Gust | m/s |
+| 8 | Clouds | 10th |
+| 9 | Present Weather | WMO 4677 |
+| 10 | Visibility | km |
+
+Present weather shows its name on the value list (`Metar::weatherName`) and is not a graph
+choice; a gust or present weather the newest METAR does not carry shows "None".
 
 Check the port against the test vectors in weather-tools' `MetarTest.kt` and this one:
 
 ```
 METAR KROC 110554Z 24005KT 10SM FEW070 04/03 A2996 RMK AO2 SLP149 T00390028 10122 20039 50001 $
--> 0: 3.9, 1: 2.8, 2: 93, 3: 1014.9, 4: 240, 5: 2.6, 6: 2
+-> 0: 3.9, 1: 2.8, 2: 93, 3: 1014.9, 4: 240, 5: 2.6, 6: 0.0, 8: 2, 10: 16.09
 ```
 
 ### US stations only
 
-US METARs carry what the 7 channels need (SLP, wind in knots, the T group at the larger
+US METARs carry what the 11 channels need (SLP, wind in knots, the T group at the larger
 stations), and their values can be checked against larsi.org's 304 stations (step 3).
 
 Stations outside the US are left for later. They look different (EDDF, RJTT on 2026-11-29):
@@ -209,7 +223,7 @@ A board configured on larsi.org's weather section has a lowercase prefix (`kroc`
 uppercases it on load, so that board keeps its station after the reflash. The config page then
 opens on that station's state.
 
-- The Graph 1-3 dropdowns list the fixed channels 0-6.
+- The Graph 1-3 dropdowns list the fixed channels 0-10 but 9 (present weather).
 - No Server Root, no free-text id field.
 - No touch screen: the selector lives only on the config page. A touch grid on the CYD itself would
   need a touch driver in a firmware already near its flash limit.

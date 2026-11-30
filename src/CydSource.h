@@ -52,6 +52,9 @@ class CydSource {
   // sample and data.finishHistory().
   virtual bool fetchHistory(CydData &data, unsigned long since, const int graphChannels[CydData::kGraphs]) = 0;
   virtual unsigned long graphWindowSeconds() const = 0;
+  // The value list's text for a channel's latest value, "" for the default (the number with one
+  // decimal and the unit). For a value that is a code, not an amount (weather's present weather).
+  virtual String formatValue(int channel, float value) const { return ""; }
 
   // --- Config page ---
   // The station part of the config page (inputs, a station list, any script). The page is

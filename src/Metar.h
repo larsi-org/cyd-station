@@ -7,46 +7,76 @@
 
 #include <string>
 
-// Reads a METAR's text into the 7 channels of larsi.org's weather series, the same way
+// Reads a METAR's text into the 11 channels of larsi.org's weather series, the same way
 // weather-tools' Metar.kt does (github.com/larsi-org/weather-tools,
-// src/main/kotlin/org/larsi/util/Metar.kt), which reads it as NOAA's GHCNh archive does. So a
+// src/main/kotlin/org/larsi/util/Metar.kt; doc/metar-values.md has every rule). So a
 // WeatherStation's values match larsi.org's for the same METAR.
 //
 // Plain C++ on std::string, no regular expressions (std::regex costs far too much flash on an
 // ESP32) and no Arduino headers, so the parser also builds and is tested on a desktop
 // (test/metar_test.cpp).
 //
-// The channels:
+// The channels (a value the METAR does not carry is left out):
 //   0 temperature, 1 dew point (C): the remark's T group in tenths (T00281056 -> 2.8, -5.6), else
 //     the body's whole degrees (03/M06).
 //   2 relative humidity (%): from those two, Bolton's (1980) saturation vapor pressure over water,
 //     rounded half up, at most 100.
 //   3 sea level pressure (hPa): the remark's SLP group (SLP338 -> 1033.8, SLP998 -> 999.8); SLPNO
 //     or none: no value.
-//   4 wind direction (degrees), 5 wind speed (m/s): dddssKT (or MPS), gusts ignored; a variable
-//     (VRB) or calm (000) wind has a speed but no direction. Knots are rounded to hundredths of a
-//     m/s first, then tenths, as NOAA does (17 kt = 8.745 -> 8.75 -> 8.8).
-//   6 clouds: the most covered layer, i.e. the total cover: FEW 2, SCT 4, BKN 6, OVC and VV (sky
+//   4 wind direction (degrees), 5 wind speed (m/s): dddssKT (or MPS); a variable (VRB) or calm
+//     (000) wind has a speed but no direction. Knots are rounded to hundredths of a m/s first,
+//     then tenths, as NOAA does (17 kt = 8.745 -> 8.75 -> 8.8).
+//   6 rain (mm): the remark's P group, hundredths of an inch since the last routine METAR, rounded
+//     half up to tenths of a mm (P0001 -> 0.3); P0000 (a trace) is 0. A station with a rain gauge
+//     (AO2, AO2A, A02) and no P group had no rain: 0. PNO (gauge out), or no gauge: no value.
+//   7 wind gust (m/s, rounded like the speed): the G of the wind group. None: no value, which
+//     means no significant gusts. A gust not above the speed, or above 150 kt, is a typo: none.
+//   8 clouds: the most covered layer, i.e. the total cover: FEW 2, SCT 4, BKN 6, OVC and VV (sky
 //     obscured) 10, CLR/SKC/NCD/NSC/CAVOK 0. No cloud group: no value, not "clear".
-// Only the body (before RMK) is read for wind, temperatures and clouds, so remarks such as
-// "FEW CB" cannot pass for a layer. A leading report type ("METAR KROC ...", as AWC sends it) is
-// read past like the station and the time.
+//   9 present weather: the body's weather groups as one WMO code table 4677 number, the highest
+//     (17, thunderstorm, ranks above 20-49): -RA BR -> 61. None: no value, which means no
+//     significant weather. weatherName() gives a short text for a code.
+//   10 visibility (km, hundredths): the prevailing visibility in statute miles (10SM -> 16.09,
+//     1 1/2SM -> 2.41, M1/4SM and P6SM their bound) or meters (9999 -> 10.00).
+// Only the body (before RMK, and before a NOSIG/BECMG/TEMPO trend) is read for wind, visibility,
+// weather, temperatures and clouds, so remarks such as "FEW CB" cannot pass for a layer. A leading
+// report type ("METAR KROC ...", as AWC sends it) is read past like the station and the time.
+// Metar.kt first cuts GHCNh's raw text to one report (firstReport); AWC's reports, the only ones
+// read here, are one report each already.
 namespace Metar {
 
-const int kChannels = 7;
+const int kChannels = 11;
+
+const int TEMPERATURE = 0;
+const int DEW_POINT = 1;
+const int RELATIVE_HUMIDITY = 2;
+const int PRESSURE = 3;
+const int WIND_DIRECTION = 4;
+const int WIND_SPEED = 5;
+const int RAIN = 6;
+const int WIND_GUST = 7;
+const int CLOUDS = 8;
+const int PRESENT_WEATHER = 9;
+const int VISIBILITY = 10;
 
 struct Values {
-  bool has[kChannels] = {false, false, false, false, false, false, false};
-  // In the channel's unit; tenths where the channel has them (0, 1, 3, 5), whole numbers for
-  // 2, 4 and 6. Computed from whole tenths, so a value prints exactly with one decimal.
-  float value[kChannels] = {0, 0, 0, 0, 0, 0, 0};
+  bool has[kChannels] = {};
+  // In the channel's unit: tenths for 0, 1, 3, 5, 6 and 7, hundredths for 10, whole numbers for
+  // 2, 4, 8 and 9. Computed from whole tenths or hundredths, so a value prints exactly.
+  float value[kChannels] = {};
 };
 
 Values parse(const std::string &metar);
 
-// Whether the remarks carry the T group (temperature and dew point in tenths). The routine
-// hourly METAR does; an extra METAR a few minutes later in the same hour mostly does not (KBLV
-// 2025-01-05: 13:55 "... SLP215 P0003 T10361049", 13:57 "... CIG 009V011 SLP215").
+// A short English name of a WMO 4677 code as parse() gives it ("Light rain", "Thunderstorm"),
+// at most 18 characters; "Code nn" for a code parse() never gives.
+std::string weatherName(int code);
+
+// Whether the remarks carry a sea level pressure (SLPddd; SLPNO does not count). A routine METAR
+// of a station that reports it does, a special report does not, so in an hour where one report
+// has it, the ones without it are specials.
+bool hasSeaLevelPressure(const std::string &metar);
+
 bool hasTGroup(const std::string &metar);
 
 // The report type, "METAR" or "SPECI", when the text starts with one; else "".

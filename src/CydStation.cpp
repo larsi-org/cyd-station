@@ -163,7 +163,9 @@ void drawValues() {
     tft.setCursor(10, y + 9);
     if (r.valid) {
       tft.setTextColor(colorValue());
-      tft.print(String(displayValue(r.value, ch.unit), 1) + " " + displayUnit(ch.unit));
+      String text = source->formatValue(ch.id, r.value);
+      if (text.length() == 0) text = String(displayValue(r.value, ch.unit), 1) + " " + displayUnit(ch.unit);
+      tft.print(text);
     } else {
       tft.setTextColor(colorError());
       tft.print("no data");
