@@ -23,7 +23,7 @@ one firmware with one source.
   humidity, pressure, wind direction, speed and gust, rain, clouds, present weather and
   visibility. Present weather shows by name with an icon for its kind (rain, snow, thunder, fog,
   ...), clouds by name (Clear, Few, Scattered, Broken, Overcast) with the sky cover circle of
-  weather maps. The parser (`src/Metar.cpp`) is a port of
+  weather maps, the wind direction as an arrow with its compass point and degrees (WSW 250°). The parser (`src/Metar.cpp`) is a port of
   [weather-tools](https://github.com/larsi-org/weather-tools)' `Metar.kt`, whose
   `doc/metar-values.md` has every rule.
 
