@@ -25,7 +25,7 @@
 //       the stations' names ("site") and states. It does not take @NY (HTTP 204).
 // AWC asks for no more than 100 requests a minute, far above what this does.
 //
-// Which reports count (weather-tools' doc/awc-hourly-metars.md has the measurements):
+// Which reports count (weather-tools' doc/hourly-metars.md has the measurements):
 //   1. METARs only: a SPECI is a special report on a change in the weather, not the routine
 //      observation (in KROC's 72 h on 2026-11-29, 30 of 102 reports were SPECIs).
 //   2. Within one UTC clock hour, a METAR without a T group is dropped when the hour has one with

@@ -132,7 +132,7 @@ config page minus the section, settings survive the reflash.
 
 Everything else is drawn, including the :15 and :35 METARs of 20-minute stations (KLAM, KPNA,
 and many small airports). "Latest values" means the newest report left
-after these two filters. weather-tools' `doc/awc-hourly-metars.md` has the measurements behind
+after these two filters. weather-tools' `doc/hourly-metars.md` has the measurements behind
 both rules.
 
 ### Parsing
