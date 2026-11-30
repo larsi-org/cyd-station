@@ -240,7 +240,7 @@ String buildStationFormPage() {
                        : existing.displayMode.length() > 0   ? existing.displayMode
                                                              : "text";
   bool inverseDisplay = reload ? server.hasArg("inverseDisplay") : existing.inverseDisplay;
-  bool fahrenheit = reload ? server.hasArg("fahrenheit") : existing.fahrenheit;
+  bool usUnits = reload ? server.hasArg("usUnits") : existing.usUnits;
   int graphChannels[CydData::kGraphs];
   for (uint8_t i = 0; i < CydData::kGraphs; i++) {
     String argName = "graphChannel" + String(i);
@@ -281,8 +281,8 @@ String buildStationFormPage() {
             buildChannelSelect("graphChannel" + String(i), channels, graphChannels[i]);
   }
   // The display checkboxes come last: polish, not setup.
-  page += "<label class=\"checkbox\"><input type=\"checkbox\" name=\"fahrenheit\"" +
-          String(fahrenheit ? " checked" : "") + "> Fahrenheit and inches (temperature and rain)</label>";
+  page += "<label class=\"checkbox\"><input type=\"checkbox\" name=\"usUnits\"" +
+          String(usUnits ? " checked" : "") + "> US units (&deg;F, in, mph, mi; pressure stays hPa)</label>";
   page += "<label class=\"checkbox\"><input type=\"checkbox\" name=\"inverseDisplay\"" +
           String(inverseDisplay ? " checked" : "") + "> Inverse Display (white background)</label>";
   // Refresh (GET, reloads with the fields as chosen) comes first in the DOM so it is what Enter
@@ -316,7 +316,7 @@ void handleStationSave() {
 
   config.displayMode = displayMode;
   config.inverseDisplay = server.hasArg("inverseDisplay");  // absent when unchecked
-  config.fahrenheit = server.hasArg("fahrenheit");
+  config.usUnits = server.hasArg("usUnits");
   for (uint8_t i = 0; i < CydData::kGraphs; i++) {
     String argName = "graphChannel" + String(i);
     if (server.hasArg(argName) && server.arg(argName).length() > 0) {

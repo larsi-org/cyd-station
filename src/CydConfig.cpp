@@ -28,7 +28,7 @@ bool loadCydConfig(CydConfig &config, CydSource &source) {
     config.passwords[i] = prefs.getString(("password" + String(i)).c_str(), "");
   }
   config.inverseDisplay = prefs.getBool("inverseDisplay", false);
-  config.fahrenheit = prefs.getBool("fahrenheit", false);
+  config.usUnits = prefs.getBool("fahrenheit", false);
   config.displayMode = prefs.getString("displayMode", "text");
 
   // The one-sketch firmware's graph channels count only for the source of its section.
@@ -51,7 +51,7 @@ void saveCydConfig(const CydConfig &config, const CydSource &source) {
     prefs.putString(("password" + String(i)).c_str(), config.passwords[i]);
   }
   prefs.putBool("inverseDisplay", config.inverseDisplay);
-  prefs.putBool("fahrenheit", config.fahrenheit);
+  prefs.putBool("fahrenheit", config.usUnits);
   prefs.putString("displayMode", config.displayMode);
   for (uint8_t i = 0; i < CydData::kGraphs; i++) {
     prefs.putInt(graphKey(source, i).c_str(), config.graphChannels[i]);

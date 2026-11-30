@@ -54,8 +54,9 @@ needed:
      in the last hour. Small automated airports send whole degrees and no sea level pressure;
      the list marks them "whole degrees".
 
-   Then the Display mode, a channel for each of the 3 graphs, Fahrenheit and inches (temperature
-   and rain), and Inverse Display (white background).
+   Then the Display mode, a channel for each of the 3 graphs, US units (°F, inches, mph and
+   miles; pressure stays hPa, the unit a METAR reports it in), and Inverse Display (white
+   background).
 
 Settings are kept in the board's flash (NVS) across reboots and firmware updates. Each firmware
 keeps its own station, so a board flashed with the other firmware and back still has it.

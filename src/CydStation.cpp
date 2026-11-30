@@ -97,25 +97,45 @@ void drawStatus(const String &message) {
   tft.println(message);
 }
 
-// config.fahrenheit shows any channel with unit "C" in Fahrenheit and any with unit "mm" (rain) in
-// inches; the servers always send Celsius and mm. Both conversions are affine, so converting an
+// config.usUnits shows the channels the servers send in metric units in US units, by unit name:
+// "C" in Fahrenheit, "mm" (rain) in inches, "m/s" (wind) in mph and "km" (visibility) in miles.
+// Pressure stays in hPa, the unit a METAR's sea level pressure is reported in (its inHg number is
+// the altimeter setting, a different value). Every conversion is affine, so converting an
 // average, min or max gives the same result as converting every reading first: only what is drawn
 // is converted, not CydData's columns.
 float displayValue(float value, const String &unit) {
-  if (config.fahrenheit && unit == "C") return value * 9.0f / 5.0f + 32.0f;
-  if (config.fahrenheit && unit == "mm") return value / 25.4f;
+  if (!config.usUnits) return value;
+  if (unit == "C") return value * 9.0f / 5.0f + 32.0f;
+  if (unit == "mm") return value / 25.4f;
+  if (unit == "m/s") return value * 3600.0f / 1609.344f;
+  if (unit == "km") return value / 1.609344f;
   return value;
 }
 
 String displayUnit(const String &unit) {
-  if (config.fahrenheit && unit == "C") return "F";
-  if (config.fahrenheit && unit == "mm") return "in";
+  if (!config.usUnits) return unit;
+  if (unit == "C") return "F";
+  if (unit == "mm") return "in";
+  if (unit == "m/s") return "mph";
+  if (unit == "km") return "mi";
   return unit;
 }
 
-// Decimals of a value as shown: 2 for rain in inches (a METAR reports hundredths of an inch, and
-// the stored tenths of a mm give them back exactly; 1 would show most rainy hours as 0.0), else 1.
-int displayDecimals(const String &unit) { return displayUnit(unit) == "in" ? 2 : 1; }
+// Decimals of a value as shown (value in the display unit): 2 for rain in inches (a METAR reports
+// hundredths of an inch; 1 would show most rainy hours as 0.0) and for visibility under 3 miles (a
+// METAR reports quarters and sixteenths of a mile there: 1/4SM is 0.25, not 0.2), else 1.
+int displayDecimals(const String &unit, float value) {
+  String shown = displayUnit(unit);
+  if (shown == "in") return 2;
+  if (shown == "mi" && value < 3.0f) return 2;
+  return 1;
+}
+
+// A value as text with its decimals, in the display unit, without the unit.
+String displayNumber(float value, const String &unit) {
+  float shown = displayValue(value, unit);
+  return String(shown, displayDecimals(unit, shown));
+}
 
 String formatAge(unsigned long epoch) {
   if (epoch == 0) return "never";
@@ -143,7 +163,7 @@ int totalPages() {
 String valueText(const CydData::Channel &ch, const CydData::Reading &r) {
   String text = source->formatValue(ch.id, r.value);
   if (text.length() > 0) return text;
-  return String(displayValue(r.value, ch.unit), displayDecimals(ch.unit)) + " " + displayUnit(ch.unit);
+  return displayNumber(r.value, ch.unit) + " " + displayUnit(ch.unit);
 }
 
 // The degree sign a value text may end with (CydSource::formatValue): drawn as a small ring, not
@@ -309,9 +329,8 @@ void drawGraphs() {
 
     // The range right-aligned on the label's row (like drawValues()'s label and age), leaving
     // more height to the plot.
-    String rangeText = hasData ? String(displayValue(data.graphMin(g), unit), displayDecimals(unit)) + "-" +
-                                     String(displayValue(data.graphMax(g), unit), displayDecimals(unit)) + " " +
-                                     displayUnit(unit)
+    String rangeText = hasData ? displayNumber(data.graphMin(g), unit) + "-" + displayNumber(data.graphMax(g), unit) +
+                                     " " + displayUnit(unit)
                                : "no data";
     int16_t rbx, rby;
     uint16_t rw, rh;
