@@ -5,6 +5,7 @@
 //
 #pragma once
 
+#include <Adafruit_GFX.h>
 #include <Arduino.h>
 #include <Preferences.h>
 #include <WebServer.h>
@@ -54,7 +55,26 @@ class CydSource {
   virtual unsigned long graphWindowSeconds() const = 0;
   // The value list's text for a channel's latest value, "" for the default (the number with one
   // decimal and the unit). For a value that is a code, not an amount (weather's present weather).
+  // A text ending in "\xB0" (the degree sign) gets a drawn degree sign there, since the
+  // screen's font may have none.
   virtual String formatValue(int channel, float value) const { return ""; }
+
+  // --- Value list layout ---
+  // The value list as one page, for a source whose values all come from one report: the channel
+  // ids in the order shown, -1 for a divider line. The first is the headline: its label, then its
+  // value (with any icon) on a line of its own. Every other channel is one line, the label left and
+  // the value right-aligned. No age per row: the newest value's age shows once, in the footer.
+  // Empty (the default): the paged list, a label line with the age, the value under it.
+  virtual std::vector<int> valueLayout() const { return {}; }
+  // Size of a value's icon, square.
+  static const int kValueIconSize = 16;
+  // Draws an icon for a channel's latest value at (x, y), just left of its text, and returns true;
+  // false (the default) for no icon. Used by the one-page layout. valueColor is the theme's color
+  // for values; inverse is true on the white background.
+  virtual bool drawValueIcon(Adafruit_GFX &gfx, int x, int y, int channel, float value,
+                             uint16_t valueColor, bool inverse) const {
+    return false;
+  }
 
   // --- Config page ---
   // The station part of the config page (inputs, a station list, any script). The page is

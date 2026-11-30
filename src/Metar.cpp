@@ -473,6 +473,40 @@ std::string weatherName(int code) {
   return "Code " + std::to_string(code);
 }
 
+WeatherGroup weatherGroup(int code) {
+  switch (code) {
+    case 51: case 53: case 55: return WeatherGroup::DRIZZLE;
+    case 58: case 59: case 61: case 63: return WeatherGroup::RAIN;
+    case 16: case 65: case 80: case 81: return WeatherGroup::SHOWERS;
+    case 56: case 57: case 66: case 67: return WeatherGroup::FREEZING;
+    case 36: case 37: case 38: case 39: case 71: case 73: case 75: case 76: case 77: case 85: case 86:
+      return WeatherGroup::SNOW;
+    case 68: case 69: case 83: case 84: return WeatherGroup::MIXED;
+    case 79: case 87: case 88: case 89: case 90: return WeatherGroup::HAIL;
+    case 17: case 95: case 96: case 97: case 98: case 99: return WeatherGroup::THUNDER;
+    case 4: case 5: case 10: case 12: case 40: case 45: case 49: return WeatherGroup::FOG;
+    case 6: case 7: case 8: case 9: case 30: case 31: case 34: return WeatherGroup::DUST;
+    case 18: return WeatherGroup::SQUALL;
+    case 19: return WeatherGroup::TORNADO;
+  }
+  return WeatherGroup::NONE;
+}
+
+std::string skyCoverName(float tenths) {
+  if (tenths < 1) return "Clear";
+  if (tenths < 3) return "Few";
+  if (tenths < 5) return "Scattered";
+  if (tenths < 8) return "Broken";
+  return "Overcast";
+}
+
+std::string compassPoint(int degrees) {
+  static const char *const kPoints[] = {"N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+                                        "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"};
+  int d = ((degrees % 360) + 360) % 360;
+  return kPoints[(d * 2 + 22) / 45 % 16];
+}
+
 bool hasSeaLevelPressure(const std::string &metar) {
   std::vector<std::string> t = tokens(metar);
   for (size_t i = rmkIndex(t) + 1; i < t.size(); i++) {

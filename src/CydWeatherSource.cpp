@@ -15,6 +15,8 @@
 
 #include "CydHttp.h"
 #include "CydPortal.h"
+#include "WeatherIcons.h"
+#include "color565.h"
 
 namespace {
 
@@ -254,7 +256,89 @@ bool CydWeatherSource::fetchLatest(CydData &data) {
 String CydWeatherSource::formatValue(int channel, float value) const {
   if ((channel == Metar::WIND_GUST || channel == Metar::PRESENT_WEATHER) && value <= 0) return "None";
   if (channel == Metar::PRESENT_WEATHER) return Metar::weatherName((int)value).c_str();
+  if (channel == Metar::CLOUDS) return Metar::skyCoverName(value).c_str();
+  if (channel == Metar::WIND_DIRECTION) {
+    return String(Metar::compassPoint((int)value).c_str()) + " " + String((int)value) + "\xB0";
+  }
   return "";
+}
+
+std::vector<int> CydWeatherSource::valueLayout() const {
+  using namespace Metar;
+  return {PRESENT_WEATHER, TEMPERATURE, DEW_POINT, RELATIVE_HUMIDITY, -1, PRESSURE, -1,
+          WIND_SPEED, WIND_GUST, WIND_DIRECTION, -1, RAIN, CLOUDS, VISIBILITY};
+}
+
+// The sky cover symbol of a station model on weather maps, in kValueIconSize: a ring, filled
+// clockwise from 12 o'clock by a quarter for Few, a half for Scattered, three quarters for Broken
+// and all of it for Overcast.
+static void drawSkyCover(Adafruit_GFX &gfx, int x, int y, float tenths, uint16_t color) {
+  const int n = CydSource::kValueIconSize;
+  const float r = n / 2.0f - 0.5f;
+  float fill = tenths < 1 ? 0.0f : tenths < 3 ? 0.25f : tenths < 5 ? 0.5f : tenths < 8 ? 0.75f : 1.0f;
+  for (int j = 0; j < n; j++) {
+    for (int i = 0; i < n; i++) {
+      float dx = i - r, dy = j - r;
+      float d = sqrtf(dx * dx + dy * dy);
+      if (d > r + 0.3f) continue;
+      float turn = atan2f(dx, -dy) / (2.0f * (float)M_PI);
+      if (turn < 0) turn += 1.0f;
+      if (d >= r - 1.2f || turn < fill - 1e-6f) gfx.drawPixel(x + i, y + j, color);
+    }
+  }
+}
+
+// An arrow in kValueIconSize pointing where the wind blows to (the opposite of the reported
+// direction it comes from), like the arrows on larsi.org's weather map: a head with two wings and a
+// notch at the back, as two triangles.
+static void drawWindArrow(Adafruit_GFX &gfx, int x, int y, float from, uint16_t color) {
+  const float c = (CydSource::kValueIconSize - 1) / 2.0f;
+  const float to = (from + 180.0f) * (float)M_PI / 180.0f;
+  auto px = [&](float r, float a) { return (int16_t)lroundf(x + c + r * sinf(a)); };
+  auto py = [&](float r, float a) { return (int16_t)lroundf(y + c - r * cosf(a)); };
+  const float wing = 140.0f * (float)M_PI / 180.0f;
+  int16_t hx = px(7.5f, to), hy = py(7.5f, to);
+  int16_t lx = px(7.5f, to + wing), ly = py(7.5f, to + wing);
+  int16_t rx = px(7.5f, to - wing), ry = py(7.5f, to - wing);
+  int16_t nx = px(3.0f, to + (float)M_PI), ny = py(3.0f, to + (float)M_PI);
+  gfx.fillTriangle(hx, hy, lx, ly, nx, ny, color);
+  gfx.fillTriangle(hx, hy, nx, ny, rx, ry, color);
+}
+
+bool CydWeatherSource::drawValueIcon(Adafruit_GFX &gfx, int x, int y, int channel, float value,
+                                     uint16_t valueColor, bool inverse) const {
+  if (channel == Metar::CLOUDS) {
+    drawSkyCover(gfx, x, y, value, valueColor);
+    return true;
+  }
+  if (channel == Metar::WIND_DIRECTION) {
+    drawWindArrow(gfx, x, y, value, valueColor);
+    return true;
+  }
+  if (channel != Metar::PRESENT_WEATHER) return false;
+
+  // Per group an icon and a color for each background, from color565.h's palette: blues for rain,
+  // cyan for freezing, white (dark gray on white) for snow, yellow for thunder, gray for fog, tan
+  // for dust, red for a funnel cloud.
+  const uint8_t *icon = nullptr;
+  uint16_t dark = 0, light = 0;
+  switch (Metar::weatherGroup((int)value)) {
+    case Metar::WeatherGroup::RAIN:     icon = kIconCloudRain;         dark = COLOR565_69F; light = COLOR565_036; break;
+    case Metar::WeatherGroup::DRIZZLE:  icon = kIconCloudRain;         dark = COLOR565_9CF; light = COLOR565_369; break;
+    case Metar::WeatherGroup::SHOWERS:  icon = kIconCloudShowersHeavy; dark = COLOR565_69F; light = COLOR565_036; break;
+    case Metar::WeatherGroup::FREEZING: icon = kIconCloudRain;         dark = COLOR565_6FF; light = COLOR565_066; break;
+    case Metar::WeatherGroup::SNOW:     icon = kIconSnowflake;         dark = COLOR565_FFF; light = COLOR565_333; break;
+    case Metar::WeatherGroup::MIXED:    icon = kIconSnowflake;         dark = COLOR565_9CF; light = COLOR565_369; break;
+    case Metar::WeatherGroup::HAIL:     icon = kIconCloudMeatball;     dark = COLOR565_CCF; light = COLOR565_336; break;
+    case Metar::WeatherGroup::THUNDER:  icon = kIconCloudBolt;         dark = COLOR565_FC3; light = COLOR565_960; break;
+    case Metar::WeatherGroup::FOG:      icon = kIconSmog;              dark = COLOR565_999; light = COLOR565_666; break;
+    case Metar::WeatherGroup::DUST:     icon = kIconWind;              dark = COLOR565_C96; light = COLOR565_630; break;
+    case Metar::WeatherGroup::SQUALL:   icon = kIconWind;              dark = COLOR565_CCC; light = COLOR565_333; break;
+    case Metar::WeatherGroup::TORNADO:  icon = kIconTornado;           dark = COLOR565_F66; light = COLOR565_900; break;
+    case Metar::WeatherGroup::NONE:     return false;
+  }
+  gfx.drawBitmap(x, y, icon, kWeatherIconSize, kWeatherIconSize, inverse ? light : dark);
+  return true;
 }
 
 bool CydWeatherSource::fetchHistory(CydData &data, unsigned long since,

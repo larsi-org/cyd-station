@@ -44,8 +44,14 @@
 // weather, whose absence means none: they show "None".
 //
 // The channels are larsi.org's (api/weather/sensors), 0-10 as Metar.h reads them. Present weather
-// (9) is a WMO 4677 code: the value list shows its name (Metar::weatherName), and it is not
-// offered as a graph, like on larsi.org.
+// (9) is a WMO 4677 code: the value list shows its name (Metar::weatherName) with an icon for its
+// group (Metar::weatherGroup, the bitmaps in WeatherIcons.h), and it is not offered as a graph,
+// like on larsi.org. Clouds (8) show as their name (Clear, Few, Scattered, Broken, Overcast) with
+// the sky cover circle of weather maps.
+//
+// Every value comes from the newest report, so the value list is one page (valueLayout()): present
+// weather on top, then temperatures, pressure, wind, and rain, clouds and visibility, with the
+// report's age once in the footer.
 //
 // US stations only for now. Small automated airports (KSDC, KOLE, ...) send whole degrees and no
 // SLP; the config page marks them. Stations outside the US send no RMK section (no T group, no
@@ -70,6 +76,9 @@ class CydWeatherSource : public CydSource {
   // One to three METARs an hour, so 72 h gives about one per graph column.
   unsigned long graphWindowSeconds() const override { return 72UL * 3600UL; }
   String formatValue(int channel, float value) const override;
+  std::vector<int> valueLayout() const override;
+  bool drawValueIcon(Adafruit_GFX &gfx, int x, int y, int channel, float value, uint16_t valueColor,
+                     bool inverse) const override;
 
   String stationFormHtml(WebServer &server) override;
   std::vector<std::pair<int, String>> graphChannelOptions(WebServer &server) override;

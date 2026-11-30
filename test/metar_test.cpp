@@ -178,6 +178,30 @@ int main() {
     if (Metar::weatherName(code).size() > 18) expect("name length", Metar::weatherName(code), "18 characters at most");
   }
 
+  // weatherGroup: every code with a name has an icon group, every other code none
+  for (int code = 0; code < 100; code++) {
+    bool named = Metar::weatherName(code).rfind("Code ", 0) != 0;
+    bool grouped = Metar::weatherGroup(code) != Metar::WeatherGroup::NONE;
+    if (named != grouped) expect("group " + std::to_string(code), grouped ? "grouped" : "none", named ? "grouped" : "none");
+  }
+  expect("group 61", Metar::weatherGroup(61) == Metar::WeatherGroup::RAIN ? "RAIN" : "other", "RAIN");
+  expect("group 96", Metar::weatherGroup(96) == Metar::WeatherGroup::THUNDER ? "THUNDER" : "other", "THUNDER");
+
+  // skyCoverName: the five covers parse() gives
+  expect("sky 0", Metar::skyCoverName(0), "Clear");
+  expect("sky 2", Metar::skyCoverName(2), "Few");
+  expect("sky 4", Metar::skyCoverName(4), "Scattered");
+  expect("sky 6", Metar::skyCoverName(6), "Broken");
+  expect("sky 10", Metar::skyCoverName(10), "Overcast");
+
+  // compassPoint: 22.5 degrees a point, a half-way direction rounds up
+  expect("compass 360", Metar::compassPoint(360), "N");
+  expect("compass 10", Metar::compassPoint(10), "N");
+  expect("compass 20", Metar::compassPoint(20), "NNE");
+  expect("compass 250", Metar::compassPoint(250), "WSW");
+  expect("compass 350", Metar::compassPoint(350), "N");
+  expect("compass 340", Metar::compassPoint(340), "NNW");
+
   // hasSeaLevelPressure: SLPddd in the remarks, not SLPNO
   expect("SLP232", Metar::hasSeaLevelPressure("KABI 152352Z 02008KT 1 3/4SM BR BKN003 OVC007 09/09 A3023 RMK AO2 SLP232 T00940089 $") ? "true" : "false", "true");
   expect("no SLP", Metar::hasSeaLevelPressure("KABI 152356Z 02008KT 2SM BR BKN005 OVC010 09/09 A3023 RMK AO2 T00940089 $") ? "true" : "false", "false");

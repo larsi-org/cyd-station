@@ -74,6 +74,20 @@ Values parse(const std::string &metar);
 // at most 18 characters; "Code nn" for a code parse() never gives.
 std::string weatherName(int code);
 
+// What a present weather code shows as an icon. One group per icon and color, so a small screen
+// reads the kind of weather at a glance; the name says the rest. NONE for no weather (0) and for a
+// code parse() never gives.
+enum class WeatherGroup { NONE, RAIN, DRIZZLE, SHOWERS, FREEZING, SNOW, MIXED, HAIL, THUNDER, FOG, DUST, SQUALL, TORNADO };
+WeatherGroup weatherGroup(int code);
+
+// The cloud cover's name as parse() gives it in tenths: 0 Clear, 2 Few, 4 Scattered, 6 Broken,
+// 10 Overcast (a sky hidden by fog, VV, is 10 too). Another value takes the nearest.
+std::string skyCoverName(float tenths);
+
+// The 16-point compass name of a direction in degrees (250 -> "WSW"). A METAR gives tens of
+// degrees, finer than the 22.5 degrees between points, so a screen shows both.
+std::string compassPoint(int degrees);
+
 // Whether the remarks carry a sea level pressure (SLPddd; SLPNO does not count). A routine METAR
 // of a station that reports it does, a special report does not, so in an hour where one report
 // has it, the ones without it are specials.

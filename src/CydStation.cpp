@@ -126,7 +126,7 @@ String formatAge(unsigned long epoch) {
 }
 
 int valuePages() {
-  if (data.channelCount() == 0) return 1;
+  if (data.channelCount() == 0 || !source->valueLayout().empty()) return 1;
   return (data.channelCount() + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE;
 }
 
@@ -138,8 +138,106 @@ int totalPages() {
   return valuePages() + 1;
 }
 
+// A channel's latest value as the value list shows it: the source's text (a name for a code), else
+// the number in the display unit.
+String valueText(const CydData::Channel &ch, const CydData::Reading &r) {
+  String text = source->formatValue(ch.id, r.value);
+  if (text.length() > 0) return text;
+  return String(displayValue(r.value, ch.unit), displayDecimals(ch.unit)) + " " + displayUnit(ch.unit);
+}
+
+// The degree sign a value text may end with (CydSource::formatValue): drawn as a small ring, not
+// taken from the font, whose upper half differs between Adafruit GFX installs.
+const char DEGREE = '\xB0';
+const int DEGREE_WIDTH = 7;  // the ring's 5 px and a gap, in size-2 text
+
+// Width of a value text in size 2, a trailing degree sign included.
+int valueWidth(String text) {
+  int extra = 0;
+  if (text.endsWith(String(DEGREE))) {
+    text.remove(text.length() - 1);
+    extra = DEGREE_WIDTH;
+  }
+  int16_t bx, by;
+  uint16_t bw, bh;
+  tft.getTextBounds(text, 0, 0, &bx, &by, &bw, &bh);
+  return bw + extra;
+}
+
+// Prints a value text in size 2 at (x, y) in color, drawing a trailing degree sign as a ring.
+void printValue(String text, int x, int y, uint16_t color) {
+  bool degree = text.endsWith(String(DEGREE));
+  if (degree) text.remove(text.length() - 1);
+  tft.setTextColor(color);
+  tft.setTextSize(2);
+  tft.setCursor(x, y);
+  tft.print(text);
+  if (degree) tft.drawCircle(tft.getCursorX() + 2, y + 2, 2, color);
+}
+
+// The age of the newest latest value, for the one-page layout's footer; "" when there is none.
+String newestAge() {
+  unsigned long newest = 0;
+  for (int i = 0; i < data.channelCount(); i++) {
+    if (data.latest(i).valid && data.latest(i).epoch > newest) newest = data.latest(i).epoch;
+  }
+  return newest == 0 ? "" : formatAge(newest);
+}
+
+// The value list as one page in the source's valueLayout() (see CydSource.h): the headline (label,
+// then icon and value), then one line per channel, label left and value right-aligned, with
+// divider lines between groups. Rows are 21 px: the value's 16 px text plus 5. For weather's 11
+// channels with 3 dividers that ends at y = 285, above the footer at 305.
+void drawReport(const std::vector<int> &layout) {
+  const int right = tft.width() - RIGHT_MARGIN;
+  const int icon = CydSource::kValueIconSize;
+  int y = 34;
+  bool headline = true;
+  for (int id : layout) {
+    if (id < 0) {
+      tft.drawFastHLine(10, y - 3, right - 10, colorGrid());
+      y += 2;
+      continue;
+    }
+    int i = data.indexOf(id);
+    if (i < 0) continue;
+    const CydData::Channel &ch = data.channel(i);
+    const CydData::Reading &r = data.latest(i);
+    String text = r.valid ? valueText(ch, r) : String("no data");
+
+    tft.setTextSize(1);
+    tft.setTextColor(colorLabel());
+    if (headline) {
+      tft.setCursor(10, y);
+      tft.print(ch.property);
+      int x = 10;
+      if (r.valid && source->drawValueIcon(tft, x, y + 9, id, r.value, colorValue(), config.inverseDisplay)) {
+        x += icon + 4;
+      }
+      printValue(text, x, y + 9, r.valid ? colorValue() : colorError());
+      y += 25 + 10;
+      headline = false;
+      continue;
+    }
+
+    tft.setCursor(10, y + 4);
+    tft.print(ch.property);
+    tft.setTextSize(2);
+    int x = right - valueWidth(text);
+    if (r.valid) source->drawValueIcon(tft, x - icon - 4, y, id, r.value, colorValue(), config.inverseDisplay);
+    printValue(text, x, y, r.valid ? colorValue() : colorError());
+    y += 21;
+  }
+}
+
 // One value list page: per channel a label line (property left, age right) and the value.
 void drawValues() {
+  std::vector<int> layout = source->valueLayout();
+  if (!layout.empty()) {
+    drawReport(layout);
+    return;
+  }
+
   int y = 34;
   const int rowHeight = 25;
   const int gap = 6;  // matches drawGraphs()'s gap between rows
@@ -169,12 +267,7 @@ void drawValues() {
     tft.setTextSize(2);
     tft.setCursor(10, y + 9);
     if (r.valid) {
-      tft.setTextColor(colorValue());
-      String text = source->formatValue(ch.id, r.value);
-      if (text.length() == 0) {
-        text = String(displayValue(r.value, ch.unit), displayDecimals(ch.unit)) + " " + displayUnit(ch.unit);
-      }
-      tft.print(text);
+      printValue(valueText(ch, r), 10, y + 9, colorValue());
     } else {
       tft.setTextColor(colorError());
       tft.print("no data");
@@ -312,7 +405,20 @@ void drawCurrentPage() {
   tft.setTextSize(1);
   tft.setTextColor(colorMuted());
   tft.setCursor(10, 305);
-  tft.print("Config: " + WiFi.localIP().toString());
+  String configText = "Config: " + WiFi.localIP().toString();
+  tft.print(configText);
+
+  // The one-page layout's single age, right-aligned; "Report" is left out when a long address
+  // would run into it.
+  if (!source->valueLayout().empty()) {
+    String age = newestAge();
+    if (age.length() > 0) {
+      int right = tft.width() - RIGHT_MARGIN;
+      if (10 + 6 * (int)configText.length() + 6 + 6 * (int)(age.length() + 7) <= right) age = "Report " + age;
+      tft.setCursor(right - 6 * (int)age.length(), 305);
+      tft.print(age);
+    }
+  }
 }
 
 // --- Network and time ----------------------------------------------------------------------

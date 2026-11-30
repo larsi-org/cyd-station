@@ -20,15 +20,20 @@ one firmware with one source.
   without it), and in an hour where a METAR carries the T group (temperature and dew point in
   tenths), only those. Its 11 channels and their values match
   [larsi.org/weather/](https://larsi.org/weather/)'s for the same METAR: temperature, dew point,
-  humidity, pressure, wind direction, speed and gust, rain, clouds, present weather (shown by name)
-  and visibility. The parser (`src/Metar.cpp`) is a port of
+  humidity, pressure, wind direction, speed and gust, rain, clouds, present weather and
+  visibility. Present weather shows by name with an icon for its kind (rain, snow, thunder, fog,
+  ...), clouds by name (Clear, Few, Scattered, Broken, Overcast) with the sky cover circle of
+  weather maps. The parser (`src/Metar.cpp`) is a port of
   [weather-tools](https://github.com/larsi-org/weather-tools)' `Metar.kt`, whose
   `doc/metar-values.md` has every rule.
 
 Both show the same pages, cycling every 10 seconds per the Display setting (Text Only, Graphs
 Only, or Text & Graphs):
 
-- the value list: each channel's latest value and its age, 8 channels to a page;
+- the value list. SensorsStation: each channel's latest value and its age, 8 channels to a page.
+  WeatherStation: every value of the newest report on one page, present weather on top, then
+  temperatures, pressure, wind, and rain, clouds and visibility, each a label and its value on one
+  line, with the report's age once at the bottom;
 - the graphs page: 3 history graphs, one channel each. Each graph scales its own y axis, and the
   window gives about one sample per column of the graph's 72: 6 hours for sensors (about 12
   readings an hour), 72 hours for weather (one to three METARs an hour).
@@ -88,8 +93,15 @@ g++ -std=c++17 -Wall -Isrc test/metar_test.cpp src/Metar.cpp -o /tmp/metar_test 
 
 A source implements `CydSource` (`src/CydSource.h`): its own NVS settings, its part of the config
 page, and three fetches that fill `CydData` (the channel list, the latest values, the graph
-samples). It never draws. `CydSensorsSource` and `CydWeatherSource` are the two examples.
+samples). It draws nothing but, if it wants, a small icon next to a value (`drawValueIcon()`);
+`valueLayout()` puts its value list on one page in its own order. `CydSensorsSource` and
+`CydWeatherSource` are the two examples.
 
 ## License
 
 MIT - see [LICENSE](LICENSE).
+
+The present weather icons in `src/WeatherIcons.h` are from
+[Font Awesome Free](https://fontawesome.com) 7.3.0 by Fonticons, Inc., licensed
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), rasterized to 16 x 16 bitmaps by
+`tools/make_weather_icons.py`.
