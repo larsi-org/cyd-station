@@ -26,9 +26,10 @@
 //   4 wind direction (degrees), 5 wind speed (m/s): dddssKT (or MPS); a variable (VRB) or calm
 //     (000) wind has a speed but no direction. Knots are rounded to hundredths of a m/s first,
 //     then tenths, as NOAA does (17 kt = 8.745 -> 8.75 -> 8.8).
-//   6 rain (mm): the remark's P group, hundredths of an inch since the last routine METAR, rounded
-//     half up to tenths of a mm (P0001 -> 0.3); P0000 (a trace) is 0. A station with a rain gauge
-//     (AO2, AO2A, A02) and no P group had no rain: 0. PNO (gauge out), or no gauge: no value.
+//   6 rain (mm): the remark's P group, hundredths of an inch since the last routine METAR, in mm
+//     with 3 decimals, which is exact (0.01 in = 0.254 mm: P0001 -> 0.254); P0000 (a trace) is 0.
+//     A station with a rain gauge (AO2, AO2A, A02) and no P group had no rain: 0. PNO (gauge
+//     out), or no gauge: no value.
 //   7 wind gust (m/s, rounded like the speed): the G of the wind group. None: no value, which
 //     means no significant gusts. A gust not above the speed, or above 150 kt, is a typo: none.
 //   8 clouds: the most covered layer, i.e. the total cover: FEW 2, SCT 4, BKN 6, OVC and VV (sky
@@ -61,8 +62,9 @@ const int VISIBILITY = 10;
 
 struct Values {
   bool has[kChannels] = {};
-  // In the channel's unit: tenths for 0, 1, 3, 5, 6 and 7, hundredths for 10, whole numbers for
-  // 2, 4, 8 and 9. Computed from whole tenths or hundredths, so a value prints exactly.
+  // In the channel's unit: tenths for 0, 1, 3, 5 and 7, hundredths for 10, thousandths for 6,
+  // whole numbers for 2, 4, 8 and 9. Computed from whole numbers of those, so a value prints
+  // exactly at its decimals.
   float value[kChannels] = {};
 };
 

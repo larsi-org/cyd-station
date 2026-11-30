@@ -357,7 +357,7 @@ Values parse(const std::string &metar) {
     }
   }
   bool gauge = false, gaugeOut = false;
-  int rain = -1;  // tenths of a mm
+  long rain = -1;  // thousandths of a mm
   for (size_t i = rmk; i < t.size(); i++) {
     int rt, rd;
     bool remarkDew;
@@ -377,7 +377,7 @@ Values parse(const std::string &metar) {
     if (rainGauge(t[i])) gauge = true;
     if (t[i] == "PNO") gaugeOut = true;
     int p;
-    if (rainGroup(t[i], p)) rain = (p * 254 + 50) / 100;
+    if (rainGroup(t[i], p)) rain = p * 254L;  // 0.01 in = 0.254 mm exactly
   }
 
   if (hasTemperature) {
@@ -394,7 +394,7 @@ Values parse(const std::string &metar) {
   }
   if (rain >= 0) {
     v.has[RAIN] = true;
-    v.value[RAIN] = rain / 10.0f;
+    v.value[RAIN] = rain / 1000.0f;
   } else if (gauge && !gaugeOut) {
     v.has[RAIN] = true;
     v.value[RAIN] = 0;

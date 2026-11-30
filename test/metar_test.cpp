@@ -6,8 +6,8 @@
 // Desktop test of src/Metar.cpp against the vectors of weather-tools' MetarTest.kt (the parser
 // this one ports). Build and run from the repo root:
 //   g++ -std=c++17 -Wall -Isrc test/metar_test.cpp src/Metar.cpp -o /tmp/metar_test && /tmp/metar_test
-// Each value prints as Metar.kt stores it: one decimal for channels 0, 1, 3, 5, 6 and 7, two for
-// 10, whole numbers for 2, 4, 8 and 9.
+// Each value prints as Metar.kt stores it: one decimal for channels 0, 1, 3, 5 and 7, two for 10,
+// three for 6, whole numbers for 2, 4, 8 and 9.
 
 #include <cstdio>
 #include <string>
@@ -18,7 +18,8 @@ static int failures = 0;
 
 static const char *decimals(int c) {
   if (c == 10) return "%d=%.2f";
-  if (c == 0 || c == 1 || c == 3 || c == 5 || c == 6 || c == 7) return "%d=%.1f";
+  if (c == 6) return "%d=%.3f";
+  if (c == 0 || c == 1 || c == 3 || c == 5 || c == 7) return "%d=%.1f";
   return "%d=%.0f";
 }
 
@@ -52,7 +53,7 @@ static void expect(const std::string &what, const std::string &got, const std::s
 int main() {
   // parse reads a full METAR, the remark's T group and SLP included
   expect("full", format(Metar::parse("KROC 241754Z 33010KT 10SM OVC035 03/M06 A3050 RMK AO2 SLP338 T00281056 10033 21006 50007")),
-         "{0=2.8, 1=-5.6, 2=54, 3=1033.8, 4=330, 5=5.1, 6=0.0, 8=10, 10=16.09}");
+         "{0=2.8, 1=-5.6, 2=54, 3=1033.8, 4=330, 5=5.1, 6=0.000, 8=10, 10=16.09}");
 
   // parse takes the most covered cloud layer, not the lowest
   expect("KSEA clouds", channel("KSEA 241753Z 10014G25KT 10SM BKN075 BKN095 OVC120 12/00 A2982 RMK AO2 SLP105 T01220000", 8), "10");
@@ -97,7 +98,7 @@ int main() {
 
   // parse reads past a leading report type, as AWC sends it
   const char *awc = "METAR KROC 110554Z 24005KT 10SM FEW070 04/03 A2996 RMK AO2 SLP149 T00390028 10122 20039 50001 $";
-  expect("AWC", format(Metar::parse(awc)), "{0=3.9, 1=2.8, 2=93, 3=1014.9, 4=240, 5=2.6, 6=0.0, 8=2, 10=16.09}");
+  expect("AWC", format(Metar::parse(awc)), "{0=3.9, 1=2.8, 2=93, 3=1014.9, 4=240, 5=2.6, 6=0.000, 8=2, 10=16.09}");
   expect("type", Metar::reportType(awc), "METAR");
   expect("station", Metar::station(awc), "KROC");
   int d = 0, h = 0, m = 0;
@@ -117,17 +118,17 @@ int main() {
 
 
   // rain: the P group, a trace as 0, no P group at a gauge as 0; none without a working gauge
-  expect("P0007", channel("METAR KLAA 091353Z AUTO 02012G18KT 1/2SM SN FZFG VV005 M02/M02 A3000 RMK AO2 SNB1254 SLP170 P0007 T10171022 $", 6), "1.8");
-  expect("P0001", channel("METAR KLAA 191453Z AUTO 00000KT 3/4SM -SN BR OVC021 M03/M04 A3037 RMK AO2 SLP301 P0001 60001 T10331044 53016 $", 6), "0.3");
-  expect("P0000", channel("KROC 270454Z 34012KT 5SM -RA BR BKN010 OVC017 04/03 A2984 RMK AO2 PK WND 33026/0427 RAB52 SLP110 P0000 T00440033 4019400", 6), "0.0");
-  expect("AO2 dry", channel("METAR KLAA 010053Z AUTO 20009KT 10SM CLR 03/M05 A3007 RMK AO2 SLP207 T00331050 $", 6), "0.0");
-  expect("AO2A dry", channel("METAR KBLV 051357Z 06011KT 1/4SM +SN FZFG VV009 M04/M05 A3014 RMK AO2A CIG 009V011 SLP215 $", 6), "0.0");
-  expect("A02 dry", channel("KDEN 020553Z 08008KT 10SM FEW110 FEW220 19/10 A2997 RMK A02 SLP061 T01940100", 6), "0.0");
-  expect("P0085", channel("KDEN 182353Z 08008KT 10SM -TSRA OVC080 19/10 A2997 RMK AO2 SLP061 P0085 T01940100", 6), "21.6");
+  expect("P0007", channel("METAR KLAA 091353Z AUTO 02012G18KT 1/2SM SN FZFG VV005 M02/M02 A3000 RMK AO2 SNB1254 SLP170 P0007 T10171022 $", 6), "1.778");
+  expect("P0001", channel("METAR KLAA 191453Z AUTO 00000KT 3/4SM -SN BR OVC021 M03/M04 A3037 RMK AO2 SLP301 P0001 60001 T10331044 53016 $", 6), "0.254");
+  expect("P0000", channel("KROC 270454Z 34012KT 5SM -RA BR BKN010 OVC017 04/03 A2984 RMK AO2 PK WND 33026/0427 RAB52 SLP110 P0000 T00440033 4019400", 6), "0.000");
+  expect("AO2 dry", channel("METAR KLAA 010053Z AUTO 20009KT 10SM CLR 03/M05 A3007 RMK AO2 SLP207 T00331050 $", 6), "0.000");
+  expect("AO2A dry", channel("METAR KBLV 051357Z 06011KT 1/4SM +SN FZFG VV009 M04/M05 A3014 RMK AO2A CIG 009V011 SLP215 $", 6), "0.000");
+  expect("A02 dry", channel("KDEN 020553Z 08008KT 10SM FEW110 FEW220 19/10 A2997 RMK A02 SLP061 T01940100", 6), "0.000");
+  expect("P0085", channel("KDEN 182353Z 08008KT 10SM -TSRA OVC080 19/10 A2997 RMK AO2 SLP061 P0085 T01940100", 6), "21.590");
   expect("PNO", channel("METAR KEYW 151653Z COR 16014G21 10SM FEW018 28/23 A3002 RMK AO2 LTG DSNT N SLP171 T02830228 PNO $", 6), "null");
   expect("AO1", channel("KXYZ 241750Z 24008KT 10SM 09/02 A3001 RMK AO1 SLP165", 6), "null");
   expect("no gauge", channel("KXYZ 241750Z 24008KT 10SM 09/02 A3001", 6), "null");
-  expect("P without AO2", channel("KXYZ 241750Z 24008KT 10SM -RA OVC010 09/08 A3001 RMK P0002", 6), "0.5");
+  expect("P without AO2", channel("KXYZ 241750Z 24008KT 10SM -RA OVC010 09/08 A3001 RMK P0002", 6), "0.508");
 
   // gust, rounded like the speed; typos left out
   expect("G39KT", channel("KROC 092054Z 21017G39KT 10SM SCT035 14/09 A2966", 7), "20.1");
@@ -170,7 +171,7 @@ int main() {
   expect("weather in a trend", channel("EDDF 241750Z 24008KT 9999 SCT020 09/02 Q1021 TEMPO 4000 -SHRA", 9), "null");
   expect("AUTO BR", channel("METAR KDRA 301853Z AUTO 26006KT 5SM BR CLR 26/M06 A2998 RMK AO2", 9), "10");
   expect("full -RA BR", format(Metar::parse("KROC 270154Z 27004KT 3SM -RA BR OVC031 08/08 A2977 RMK AO2 SLP085 P0007 T00780078")),
-         "{0=7.8, 1=7.8, 2=100, 3=1008.5, 4=270, 5=2.1, 6=1.8, 8=10, 9=61, 10=4.83}");
+         "{0=7.8, 1=7.8, 2=100, 3=1008.5, 4=270, 5=2.1, 6=1.778, 8=10, 9=61, 10=4.83}");
   expect("name 61", Metar::weatherName(61), "Light rain");
   expect("name 95", Metar::weatherName(95), "Thunderstorm");
   for (int code = 0; code < 100; code++) {
