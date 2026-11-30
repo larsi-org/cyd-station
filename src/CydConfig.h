@@ -32,8 +32,8 @@ struct CydConfig {
   // White background and darker text instead of the default dark background.
   bool inverseDisplay = false;
 
-  // Shows any channel with unit "C" in Fahrenheit. The servers always send Celsius, so it is a
-  // display choice only.
+  // Shows any channel with unit "C" in Fahrenheit and with unit "mm" (rain) in inches. The servers
+  // always send Celsius and mm, so it is a display choice only.
   bool fahrenheit = false;
 
   // "text", "graphs" or "both": which pages the screen cycles through, the value list pages, the

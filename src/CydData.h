@@ -25,7 +25,7 @@ class CydData {
   struct Channel {
     int id = -1;
     String property;  // e.g. "Temperature"
-    String unit;      // e.g. "C"; "C" is what the Fahrenheit option converts
+    String unit;      // e.g. "C"; "C" and "mm" are what the Fahrenheit option converts
   };
 
   struct Reading {

@@ -97,18 +97,25 @@ void drawStatus(const String &message) {
   tft.println(message);
 }
 
-// config.fahrenheit converts any channel with unit "C" for display; the servers always send
-// Celsius. F = C*9/5+32 is affine, so converting an average, min or max gives the same result as
-// converting every reading first: only what is drawn is converted, not CydData's columns.
+// config.fahrenheit shows any channel with unit "C" in Fahrenheit and any with unit "mm" (rain) in
+// inches; the servers always send Celsius and mm. Both conversions are affine, so converting an
+// average, min or max gives the same result as converting every reading first: only what is drawn
+// is converted, not CydData's columns.
 float displayValue(float value, const String &unit) {
   if (config.fahrenheit && unit == "C") return value * 9.0f / 5.0f + 32.0f;
+  if (config.fahrenheit && unit == "mm") return value / 25.4f;
   return value;
 }
 
 String displayUnit(const String &unit) {
   if (config.fahrenheit && unit == "C") return "F";
+  if (config.fahrenheit && unit == "mm") return "in";
   return unit;
 }
+
+// Decimals of a value as shown: 2 for rain in inches (a METAR reports hundredths of an inch, and
+// the stored tenths of a mm give them back exactly; 1 would show most rainy hours as 0.0), else 1.
+int displayDecimals(const String &unit) { return displayUnit(unit) == "in" ? 2 : 1; }
 
 String formatAge(unsigned long epoch) {
   if (epoch == 0) return "never";
@@ -164,7 +171,9 @@ void drawValues() {
     if (r.valid) {
       tft.setTextColor(colorValue());
       String text = source->formatValue(ch.id, r.value);
-      if (text.length() == 0) text = String(displayValue(r.value, ch.unit), 1) + " " + displayUnit(ch.unit);
+      if (text.length() == 0) {
+        text = String(displayValue(r.value, ch.unit), displayDecimals(ch.unit)) + " " + displayUnit(ch.unit);
+      }
       tft.print(text);
     } else {
       tft.setTextColor(colorError());
@@ -207,8 +216,8 @@ void drawGraphs() {
 
     // The range right-aligned on the label's row (like drawValues()'s label and age), leaving
     // more height to the plot.
-    String rangeText = hasData ? String(displayValue(data.graphMin(g), unit), 1) + "-" +
-                                     String(displayValue(data.graphMax(g), unit), 1) + " " +
+    String rangeText = hasData ? String(displayValue(data.graphMin(g), unit), displayDecimals(unit)) + "-" +
+                                     String(displayValue(data.graphMax(g), unit), displayDecimals(unit)) + " " +
                                      displayUnit(unit)
                                : "no data";
     int16_t rbx, rby;

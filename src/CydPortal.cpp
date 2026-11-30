@@ -282,7 +282,7 @@ String buildStationFormPage() {
   }
   // The display checkboxes come last: polish, not setup.
   page += "<label class=\"checkbox\"><input type=\"checkbox\" name=\"fahrenheit\"" +
-          String(fahrenheit ? " checked" : "") + "> Temperature in Fahrenheit</label>";
+          String(fahrenheit ? " checked" : "") + "> Fahrenheit and inches (temperature and rain)</label>";
   page += "<label class=\"checkbox\"><input type=\"checkbox\" name=\"inverseDisplay\"" +
           String(inverseDisplay ? " checked" : "") + "> Inverse Display (white background)</label>";
   // Refresh (GET, reloads with the fields as chosen) comes first in the DOM so it is what Enter
