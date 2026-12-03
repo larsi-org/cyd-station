@@ -5,7 +5,7 @@
 //
 #pragma once
 
-#include "CydSource.h"
+#include <CydSource.h>
 
 // larsi.org's sensors API (or any server with the same endpoints) for one location:
 //   - <server root>locations          CSV label,prefix,... per location (the config page's list)

@@ -10,8 +10,8 @@
 
 #include <algorithm>
 
-#include "CydHttp.h"
-#include "CydPortal.h"
+#include <CydHttp.h>
+#include <CydPortal.h>
 
 namespace {
 

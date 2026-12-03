@@ -9,6 +9,11 @@ The C++ parser passes MetarTest.kt's vectors and matched larsi.org on all 412 ho
 to 8, present weather 9, visibility 10) and drops specials without SLP (rule 2 below); the parser
 matches weather-tools' `Metar.kt` on 4,232 live AWC reports of 15 states, every channel (WeatherStation
 1,219,354 bytes, SensorsStation 1,198,830). Flashed on the board (KROC).
+2026-12-03: each source moved into its example's folder (`examples/WeatherStation/` holds
+`CydWeatherSource`, `Metar`, `WeatherIcons.h`, the parser test and the icon script;
+`examples/SensorsStation/` holds `CydSensorsSource`), so `src/` is the shared part only and a new
+source needs no library change. The layout below is the plan as first built; the README has the
+current one.
 
 Today `cyd-station.ino` is one sketch that shows either larsi.org's weather or sensors section,
 picked on the config page. The plan turns the repo into an Arduino library, like `sensor-node`,

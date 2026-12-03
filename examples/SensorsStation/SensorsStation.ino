@@ -7,7 +7,7 @@
 // works, see CydSensorsSource.h).
 
 #include <CydStation.h>
-#include <CydSensorsSource.h>
+#include "CydSensorsSource.h"
 
 CydSensorsSource source;
 

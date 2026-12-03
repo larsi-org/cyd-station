@@ -11,10 +11,10 @@
 // The library owns everything a station firmware shares: the screen (value list pages, the
 // graphs page, the header and footer), Wi-Fi with the setup portal and the always-on config page
 // (CydPortal.h), NTP time, and the refresh timers. Where the data comes from is a CydSource
-// (CydSource.h), which an example sketch picks:
+// (CydSource.h), which a sketch brings in its own folder (examples/SensorsStation):
 //
 //   #include <CydStation.h>
-//   #include <CydSensorsSource.h>
+//   #include "CydSensorsSource.h"
 //
 //   CydSensorsSource source;
 //   void setup() { CydStation::begin(source); }

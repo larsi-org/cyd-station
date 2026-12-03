@@ -4,7 +4,7 @@
 # https://opensource.org/licenses/MIT
 # Copyright (c) 2026, Lars Schumann, larsi.org@gmail.com
 #
-# Writes src/WeatherIcons.h: the present weather icons as 16 x 16 1-bit bitmaps for Adafruit
+# Writes WeatherIcons.h (next to WeatherStation.ino): the present weather icons as 16 x 16 1-bit bitmaps for Adafruit
 # GFX's drawBitmap() (rows of 2 bytes, most significant bit first, set = drawn).
 #
 # Source: Font Awesome Free 7.3.0's solid SVGs, by Fonticons, Inc. (https://fontawesome.com),
@@ -13,7 +13,7 @@
 # @fortawesome/fontawesome-free at that pinned version, so a rerun gives the same file.
 #
 # Each SVG is rendered 512 px tall with Inkscape, fitted into 16 x 16 (aspect kept, centered) with
-# Pillow's Lanczos filter, and thresholded at half coverage. Run from the repo root:
+# Pillow's Lanczos filter, and thresholded at half coverage. Run from examples/WeatherStation:
 #   python3 tools/make_weather_icons.py
 # Needs inkscape and python3-pil; the downloads go into a temporary directory.
 import os, subprocess, tempfile, urllib.request
@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory() as tmp:
             lines.append('  ' + ' '.join(f'0x{r >> 8:02X}, 0x{r & 0xFF:02X},' for r in rows[y:y + 4]))
         lines.append('};')
 
-out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'WeatherIcons.h')
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'WeatherIcons.h')
 with open(out, 'w') as f:
     f.write('\n'.join(lines) + '\n')
 print(os.path.normpath(out))

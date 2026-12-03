@@ -3,9 +3,9 @@
 // https://opensource.org/licenses/MIT
 // Copyright (c) 2026, Lars Schumann, larsi.org@gmail.com
 //
-// Desktop test of src/Metar.cpp against the vectors of weather-tools' MetarTest.kt (the parser
-// this one ports). Build and run from the repo root:
-//   g++ -std=c++17 -Wall -Isrc test/metar_test.cpp src/Metar.cpp -o /tmp/metar_test && /tmp/metar_test
+// Desktop test of Metar.cpp against the vectors of weather-tools' MetarTest.kt (the parser this
+// one ports). Build and run from examples/WeatherStation:
+//   g++ -std=c++17 -Wall -I. test/metar_test.cpp Metar.cpp -o /tmp/metar_test && /tmp/metar_test
 // Each value prints as Metar.kt stores it: one decimal for channels 0, 1, 3, 5 and 7, two for 10,
 // three for 6, whole numbers for 2, 4, 8 and 9.
 

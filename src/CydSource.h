@@ -18,8 +18,10 @@
 // Where a station's data comes from. The library (CydStation.h) owns the screen, Wi-Fi, time and
 // the config page; a source owns everything about one data service: which station is picked and
 // how (its part of the config page and its own NVS keys), and the three fetches that fill
-// CydData. Each example sketch picks one source:
-//   - CydSensorsSource: larsi.org's api/sensors/ (SensorsStation)
+// CydData. A source lives in its sketch's folder, next to the .ino, so a new one needs no change
+// here. The two examples:
+//   - CydSensorsSource: larsi.org's api/sensors/ (examples/SensorsStation)
+//   - CydWeatherSource: US METARs from aviationweather.gov (examples/WeatherStation)
 //
 // The base calls fetchChannels() on start and once an hour, and fetchLatest() and, when a page
 // shows graphs, fetchHistory() every 5 minutes. A fetch returns false on a failed request; the

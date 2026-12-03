@@ -8,7 +8,7 @@
 // count: CydWeatherSource.h.
 
 #include <CydStation.h>
-#include <CydWeatherSource.h>
+#include "CydWeatherSource.h"
 
 CydWeatherSource source;
 

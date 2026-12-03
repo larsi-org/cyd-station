@@ -6,14 +6,14 @@ Background and hardware notes are at [larsi.org/make/cyd/](https://larsi.org/mak
 
 The library holds everything a station shares: the screen, the Wi-Fi setup portal, the config
 page and the refresh loop. Where the data comes from is a *source*, and each example sketch is
-one firmware with one source.
+one firmware with one source, which lives in the sketch's own folder.
 
 ## Firmwares
 
 - **SensorsStation** (`examples/SensorsStation`): one location of
   [larsi.org/sensors/](https://larsi.org/sensors/), through its API at
   `https://larsi.org/api/sensors/`. Any server with the same endpoints works (see
-  `src/CydSensorsSource.h`).
+  `examples/SensorsStation/CydSensorsSource.h`).
 - **WeatherStation** (`examples/WeatherStation`): one US METAR station, read straight from NOAA's
   [Aviation Weather Center](https://aviationweather.gov/data/api/). No key is needed. It shows
   METARs only (no SPECIs, and in an hour where a METAR carries the sea level pressure, none
@@ -23,7 +23,7 @@ one firmware with one source.
   humidity, pressure, wind direction, speed and gust, rain, clouds, present weather and
   visibility. Present weather shows by name with an icon for its kind (rain, snow, thunder, fog,
   ...), clouds by name (Clear, Few, Scattered, Broken, Overcast) with the sky cover circle of
-  weather maps, the wind direction as an arrow with its compass point and degrees (WSW 250°). The parser (`src/Metar.cpp`) is a port of
+  weather maps, the wind direction as an arrow with its compass point and degrees (WSW 250°). The parser (`examples/WeatherStation/Metar.cpp`) is a port of
   [weather-tools](https://github.com/larsi-org/weather-tools)' `Metar.kt`, whose
   `doc/metar-values.md` has every rule.
 
@@ -76,11 +76,10 @@ default VSPI pins. No external parts needed.
 3. Open `File > Examples > CydStation > SensorsStation` or `WeatherStation`, compile and flash,
    then set it up as above.
 
-The library holds both sources and the example sketches are only a few lines: each creates its
-source and hands it to `CydStation::begin()`. A build compiles every file of the library, but the
-linker keeps only the code and data the sketch reaches, so each firmware carries its own source
-only: SensorsStation has no METAR parser, weather source or weather icons in it, and
-WeatherStation no sensors source. Most of the flash (about 91% of the 1.25 MB app partition) is
+Each firmware is its sketch folder: the `.ino` creates its source and hands it to
+`CydStation::begin()`, and the source's files sit next to it (WeatherStation's also the METAR
+parser and the icons), compiled with the sketch. The library is the shared part only. Most of the
+flash (about 91% of the 1.25 MB app partition) is
 what both share: Wi-Fi, TLS with the CA bundle, the HTTP client, the config page's web server,
 Adafruit GFX and ArduinoJson. The weather part adds about 2% to WeatherStation.
 
@@ -95,7 +94,8 @@ version from there rather than editing the local copy.
 The METAR parser has a desktop test with the vectors of weather-tools' `MetarTest.kt`:
 
 ```
-g++ -std=c++17 -Wall -Isrc test/metar_test.cpp src/Metar.cpp -o /tmp/metar_test && /tmp/metar_test
+cd examples/WeatherStation
+g++ -std=c++17 -Wall -I. test/metar_test.cpp Metar.cpp -o /tmp/metar_test && /tmp/metar_test
 ```
 
 ## Writing a source
@@ -106,11 +106,17 @@ samples). It draws nothing but, if it wants, a small icon next to a value (`draw
 `valueLayout()` puts its value list on one page in its own order. `CydSensorsSource` and
 `CydWeatherSource` are the two examples.
 
+A new source needs no change to the library: copy an example folder, rename the sketch, and
+replace its source files with your own class that implements `CydSource` (include
+`<CydSource.h>`; `<CydHttp.h>`, `<CydPortal.h>` and `<color565.h>` are there for its requests,
+config page and colors). Arduino compiles the `.cpp` files next to the `.ino`, so the source
+needs nothing else.
+
 ## License
 
 MIT - see [LICENSE](LICENSE).
 
-The present weather icons in `src/WeatherIcons.h` are from
+The present weather icons in `examples/WeatherStation/WeatherIcons.h` are from
 [Font Awesome Free](https://fontawesome.com) 7.3.0 by Fonticons, Inc., licensed
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), rasterized to 16 x 16 bitmaps by
-`tools/make_weather_icons.py`.
+`examples/WeatherStation/tools/make_weather_icons.py`.

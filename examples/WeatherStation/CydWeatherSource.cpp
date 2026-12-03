@@ -13,10 +13,10 @@
 #include <map>
 #include <set>
 
-#include "CydHttp.h"
-#include "CydPortal.h"
+#include <CydHttp.h>
+#include <CydPortal.h>
 #include "WeatherIcons.h"
-#include "color565.h"
+#include <color565.h>
 
 namespace {
 

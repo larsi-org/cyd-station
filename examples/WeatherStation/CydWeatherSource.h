@@ -7,7 +7,7 @@
 
 #include <vector>
 
-#include "CydSource.h"
+#include <CydSource.h>
 #include "Metar.h"
 
 // One US METAR station, read straight from NOAA's Aviation Weather Center data API
