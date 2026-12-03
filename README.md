@@ -76,6 +76,14 @@ default VSPI pins. No external parts needed.
 3. Open `File > Examples > CydStation > SensorsStation` or `WeatherStation`, compile and flash,
    then set it up as above.
 
+The library holds both sources and the example sketches are only a few lines: each creates its
+source and hands it to `CydStation::begin()`. A build compiles every file of the library, but the
+linker keeps only the code and data the sketch reaches, so each firmware carries its own source
+only: SensorsStation has no METAR parser, weather source or weather icons in it, and
+WeatherStation no sensors source. Most of the flash (about 91% of the 1.25 MB app partition) is
+what both share: Wi-Fi, TLS with the CA bundle, the HTTP client, the config page's web server,
+Adafruit GFX and ArduinoJson. The weather part adds about 2% to WeatherStation.
+
 HTTPS certificates are checked against a small curated CA bundle (`src/CertBundle.h`), not
 skipped; larsi.org's and aviationweather.gov's both chain to one of its roots. See that file's
 header comment for where it comes from.
