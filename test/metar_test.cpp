@@ -109,6 +109,17 @@ int main() {
   expect("no type", Metar::reportType("KROC 241754Z 33010KT"), "");
   expect("station without type", Metar::station("KROC 241754Z 33010KT"), "KROC");
 
+  // isCorrection reads the header words only
+  auto cor = [](const char *m) { return Metar::isCorrection(m) ? "true" : "false"; };
+  expect("COR after time", cor("METAR KEYW 151653Z COR 16014G21KT 10SM"), "true");
+  expect("COR before station", cor("METAR COR KNKT 070755Z 33013G22KT"), "true");
+  expect("COR before time", cor("KNKT COR 071555Z 20007KT RMK AO2"), "true");
+  expect("AUTO COR", cor("METAR KBLV 270155Z AUTO COR 22012KT 10SM CLR 27/17 A2972 RMK AO2A COR 0257"), "true");
+  expect("COR AUTO", cor("METAR EGCC 021920Z COR AUTO VRB01KT 9999 NCD 05/04 Q1030"), "true");
+  expect("COR in remarks", cor("METAR KEYW 151653Z 16014G21KT 10SM RMK AO2 COR 1655"), "false");
+  expect("no time group", cor("METAR COR KROC 28010KT 10SM CLR 11/02 A2992"), "false");
+  expect("past the modifiers", cor("KXYZ 241750Z VCSH COR 24008KT"), "false");
+
   // hasTGroup finds the T group in the remarks only
   expect("KBLV 13:55", Metar::hasTGroup("METAR KBLV 051355Z 06008KT 3/8SM SN FZFG VV009 M04/M05 A3014 RMK AO2A SLP215 P0003 T10361049 $") ? "true" : "false", "true");
   expect("KBLV 13:57", Metar::hasTGroup("METAR KBLV 051357Z 06011KT 1/4SM +SN FZFG VV009 M04/M05 A3014 RMK AO2A CIG 009V011 SLP215 $") ? "true" : "false", "false");

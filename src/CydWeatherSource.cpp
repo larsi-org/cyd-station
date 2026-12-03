@@ -206,7 +206,7 @@ bool CydWeatherSource::fetchReports() {
     if (Metar::reportType(metar) != "METAR") return;  // rule 1: no SPECIs
     unsigned long epoch = reportEpoch(metar, now);
     if (epoch == 0) return;
-    raw.push_back({epoch, Metar::hasTGroup(metar), Metar::hasSeaLevelPressure(metar), line.indexOf(" COR ") > 0,
+    raw.push_back({epoch, Metar::hasTGroup(metar), Metar::hasSeaLevelPressure(metar), Metar::isCorrection(metar),
                    Metar::parse(metar)});
   });
 

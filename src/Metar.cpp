@@ -532,6 +532,16 @@ std::string reportType(const std::string &metar) {
   return "";
 }
 
+bool isCorrection(const std::string &metar) {
+  std::vector<std::string> t = tokens(metar);
+  size_t i = 0;
+  bool cor = false;
+  while (i < t.size() && !isTimeGroup(t[i])) cor |= t[i++] == "COR";
+  if (i == t.size()) return false;
+  for (i++; i < t.size() && (t[i] == "AUTO" || t[i] == "COR"); i++) cor |= t[i] == "COR";
+  return cor;
+}
+
 std::string station(const std::string &metar) {
   std::vector<std::string> t = tokens(metar);
   size_t i = reportType(metar).empty() ? 0 : 1;

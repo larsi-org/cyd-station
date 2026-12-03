@@ -98,6 +98,12 @@ bool hasTGroup(const std::string &metar);
 // The report type, "METAR" or "SPECI", when the text starts with one; else "".
 std::string reportType(const std::string &metar);
 
+// Whether the report is a correction: a COR among the words up to the time group and the report
+// modifiers right after it, AUTO and COR in either order ("METAR KEYW 151653Z COR ...",
+// "METAR COR KNKT ...", "KBLV 270155Z AUTO COR ..."); a COR in the remarks does not count, and
+// without a time group it is not one. Metar.kt's isCorrection.
+bool isCorrection(const std::string &metar);
+
 // The station id: the token after the report type, else the first token.
 std::string station(const std::string &metar);
 
