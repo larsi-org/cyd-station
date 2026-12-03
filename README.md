@@ -26,6 +26,9 @@ one firmware with one source, which lives in the sketch's own folder.
   weather maps, the wind direction as an arrow with its compass point and degrees (WSW 250°). The parser (`examples/WeatherStation/Metar.cpp`) is a port of
   [weather-tools](https://github.com/larsi-org/weather-tools)' `Metar.kt`, whose
   `doc/metar-values.md` has every rule.
+  US stations only: METARs from elsewhere (EDDF, RJTT) have no remarks, so no T group and no sea
+  level pressure, and give pressure as QNH (`Q1026`); supporting them means first deciding what
+  the pressure channel shows.
 
 Both show the same pages, cycling every 10 seconds per the Display setting (Text Only, Graphs
 Only, or Text & Graphs):
