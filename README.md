@@ -101,6 +101,18 @@ cd examples/WeatherStation
 g++ -std=c++17 -Wall -I. test/metar_test.cpp Metar.cpp -o /tmp/metar_test && /tmp/metar_test
 ```
 
+Pictures of the screen come from `tools/render/render.sh`: it compiles the firmwares' own drawing
+and fetch code for the desktop, with the display as a 240 x 320 image and the network through
+`curl`, and writes each page as a PNG, pixel for pixel what the board shows, with live data:
+
+```
+tools/render/render.sh weather KSFO dark Temperature Pressure "Wind Speed" /tmp/cyd
+tools/render/render.sh sensors batcave inverse Temperature "Relative Humidity" Pressure /tmp/cyd
+```
+
+The three names are the graphs (the first channel with that label). It needs g++, curl and Python
+with Pillow besides the Arduino setup above; the script's header has the details.
+
 ## Writing a source
 
 A source implements `CydSource` (`src/CydSource.h`): its own NVS settings, its part of the config
